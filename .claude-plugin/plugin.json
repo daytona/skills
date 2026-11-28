@@ -1,7 +1,7 @@
 {
   "name": "daytona",
   "description": "Creates and manages isolated cloud sandboxes (secure code execution environments with dedicated runtimes) on the Daytona platform",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "name": "Daytona"
   },

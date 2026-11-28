@@ -4,10 +4,12 @@ An agent skill for creating and running sandboxes on the Daytona platform. Inclu
 
 | Version    | Covers                                                |
 | ---------- | ----------------------------------------------------- |
-| Daytona v2 | API, CLI, Python and TypeScript SDKs                  |
+| Daytona v2 | API, CLI, Python and TypeScript SDKs, and links to the Go v2 SDK |
 | Daytona v0 | API, CLI, Python, TypeScript, Java, Go, and Ruby SDKs |
 
-The skill entrypoint identifies which version the code targets and routes the agent to the guide and references for that version.
+The skill defaults new projects to Daytona v2, preserves the platform of existing code, and routes explicit migrations through separate SDK-upgrade and resource-import guides.
+
+Go v2 uses the separate `go.daytona.com/sdk/v2` module. Its current reference is the [official Go SDK guide](https://www.daytona.com/docs/go-sdk.md); bundled SDK references cover Python and TypeScript.
 
 ## Installation
 

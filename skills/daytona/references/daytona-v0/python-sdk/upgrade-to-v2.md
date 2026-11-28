@@ -9,18 +9,18 @@
 
 
 
-**Daytona v2 is the next version of the Daytona platform.**
+**Use Daytona v2 for new implementations. Migrate existing v0 workloads deliberately.**
 
-Daytona v0 is the current platform, with SDK and CLI releases numbered `0.x`. Daytona v2 has its own API, dashboard, and resource model, with SDK and CLI releases numbered `2.x`.
+Daytona v0 is the legacy platform. Daytona v2 has its own API, dashboard, and resource model. Their SDK entry points and resource identities are not interchangeable.
 
-Upgrading the SDK and moving a workload to Daytona v2 are separate steps. SDK 2.x calls both platforms from the same client, through a separate namespace for each platform. Installing SDK 2.x does not move existing sandboxes or change which platform serves them. Move workloads to Daytona v2 call by call, on your own schedule.
+Upgrading the SDK and moving a workload to Daytona v2 are separate steps. Python and TypeScript SDK 2.x call both platforms from the same client, through `.v0` and `.v2`. Go uses separate modules instead of version namespaces. Installing an SDK does not move existing sandboxes or change which platform serves them. Move workloads deliberately, one complete sandbox workflow at a time.
 
 Your account, organization, members, API keys, and billing carry over to Daytona v2. Daytona syncs API keys and container registries between the platforms, and registers container snapshots as Daytona v2 images. Sandboxes stay on Daytona v0 until you import them.
 
 | **Term**                 | **Daytona v0**                                      | **Daytona v2**                                              |
 | ------------------------ | --------------------------------------------------- | ----------------------------------------------------------- |
-| **SDK and CLI versions** | **`0.x`**                                           | **`2.x`**                                                   |
-| **SDK namespace**        | **`daytona.v0`**                                    | **`daytona.v2`**                                            |
+| **SDK and CLI versions** | SDK `0.x`, or Python/TypeScript SDK `2.x` through `.v0`; CLI `0.x` | SDK and CLI `2.x` |
+| **SDK namespace (Python/TypeScript)** | **`daytona.v0`**                         | **`daytona.v2`**                                            |
 | **API**                  | **`https://app.daytona.io/api`**                    | **`https://api.daytona.com`**                               |
 | **Dashboard**            | <u>[**app.daytona.io**](https://app.daytona.io)</u> | <u>[**app.daytona.com**](https://app.daytona.com)</u>       |
 | **Documentation**        | <u>[**daytona.io/docs**](./getting-started.md)</u>             | <u>[**daytona.com/docs**](https://www.daytona.com/docs)</u> |
@@ -30,7 +30,7 @@ Your account, organization, members, API keys, and billing carry over to Daytona
 ```text
 Help me upgrade the Daytona SDK in this project from 0.x to 2.x. The application must keep calling Daytona v0 after the upgrade. Do not move calls to Daytona v2 and do not import sandboxes: moving workloads to Daytona v2 is a separate step.
 
-1. Find the Daytona SDK and its version in this project. SDK 2.x exists for Python and TypeScript only. If the project uses the Go, Ruby, or Java SDK, stop and tell me: those SDKs stay on 0.x.
+1. Find the Daytona SDK and its version in this project. The automated SDK 0.x-to-2.x upgrade supports Python and TypeScript only. For Go, stop this procedure: `go.daytona.com/sdk/v2` is a separate native v2 module without `.v0` or `.v2` namespaces. Moving from the legacy `github.com/daytona/clients/sdk-go` module requires deliberate manual platform migration. Ruby and Java SDKs remain on 0.x and call Daytona v0.
 
 2. Check that the Git working tree is clean. If it has uncommitted changes, stop and tell me: the upgrade tool refuses to run on a dirty tree.
 
@@ -39,7 +39,7 @@ Help me upgrade the Daytona SDK in this project from 0.x to 2.x. The application
     Python: `uvx daytona-upgrade --dry`, then `uvx daytona-upgrade . --yes`
     TypeScript: `npx @daytona/upgrade --dry`, then `npx @daytona/upgrade . --yes`
 
-    If the tool refuses because the project uses a custom API URL, stop and tell me: SDK 2.x has no API URL setting, and these applications stay on SDK 0.x. If it refuses because the project uses a newer 0.x minor version than the one SDK 2.x runs as `.v0`, stop and tell me. Report any warning about the 0.x version gap in the summary.
+    If the tool refuses a custom or unverifiable API URL, stop and report the refusal. This guards the legacy `.v0` upgrade; native v2 supports endpoint overrides. Do not bypass the guard. If it refuses because the project uses a newer 0.x minor version than the one SDK 2.x runs as `.v0`, stop and tell me. Report any warning about the 0.x version gap in the summary.
 
 4. Install the SDK 2.x version the tool wrote to the dependency file. Do not change that version.
 
@@ -52,7 +52,8 @@ Help me upgrade the Daytona SDK in this project from 0.x to 2.x. The application
 
 6. Update the configuration:
     - If the client configuration sets `target`, remove it and pass `target` to each Daytona v0 sandbox create instead, or `region_id` (`regionId` in TypeScript) to each Daytona v0 snapshot create.
-    - If `DAYTONA_API_URL` or `DAYTONA_V2_API_URL` is set in the environment of the process, tell me to unset it. Daytona v0 ignores both, and they redirect Daytona v2 calls.
+    - SDK 2.3.0 ignores `DAYTONA_API_URL` for both namespaces; review and remove stale legacy settings. Only `DAYTONA_V2_API_URL` overrides native v2 routing. Keep it only when intentionally selecting a v2 endpoint.
+    - Load `.env` settings explicitly into the process environment before accessing native v2.
     - Keep `DAYTONA_API_KEY`. The same key works for both namespaces.
 
 7. Run the project's type checker and tests. If the project has no tests that call Daytona, write a short script that creates a sandbox with `daytona.v0.create()`, runs a command in it, prints the output, and deletes the sandbox. Run it to verify the upgrade.
@@ -62,7 +63,11 @@ Help me upgrade the Daytona SDK in this project from 0.x to 2.x. The application
 
 ## 1. Upgrade the SDK
 
-SDK 2.x is available for Python and TypeScript. It targets Daytona Cloud: it has no API URL setting, and it calls the Daytona Cloud APIs of both platforms. Applications that use a custom API URL stay on SDK 0.x. The Go, Ruby, and Java SDKs stay on 0.x and call Daytona v0.
+Python and TypeScript SDK 2.x retain `.v0` for existing Daytona v0 workloads and expose `.v2` for native v2 work. The automated SDK upgrade below applies only to Python and TypeScript. Keep calls on `.v0` until you intentionally migrate their complete sandbox workflow.
+
+Go has a separate native v2 module, [`go.daytona.com/sdk/v2`](https://www.daytona.com/docs/go-sdk), without `.v0` or `.v2` client namespaces. The legacy `github.com/daytona/clients/sdk-go` module still calls Daytona v0. There is no automated Go namespace migration. Ruby and Java SDKs remain on SDK 0.x and call Daytona v0.
+
+The upgrade tool guards compatibility with legacy `.v0` calls by refusing custom legacy API URLs. This is not a native v2 endpoint limitation. In SDK 2.3.0, `DAYTONA_V2_API_URL` selects the native v2 endpoint; `DAYTONA_API_URL` does not.
 
 If you use the [upgrade tool](#11-upgrade-tool), run it before you install SDK 2.x.
 
@@ -80,7 +85,7 @@ pip install "daytona>=2,<3"
 
 The upgrade tool upgrades a project from SDK 0.x to SDK 2.x and keeps it on Daytona v0. It updates the Daytona dependency, adds the Daytona v0 namespace to client calls, and moves the imports of Daytona v0 resource types and errors to the Daytona v0 module. It does not move calls to Daytona v2 and does not install packages. Each language has its own tool: the Python tool changes only Python code, and the TypeScript tool changes only TypeScript and JavaScript code.
 
-The tool changes only the calls it can prove belong to the Daytona client. It marks a call it cannot prove, but can link to Daytona, with a **`FIXME(daytona-upgrade)`** comment and lists it as a manual item in its output. Calls with no link to Daytona get no comment, so review the changes and run your tests before you deploy them. The tool refuses to run when the project sets a custom API URL in its code, environment files, or deployment files.
+The tool changes only the calls it can prove belong to the Daytona client. It marks a call it cannot prove, but can link to Daytona, with a **`FIXME(daytona-upgrade)`** comment and lists it as a manual item in its output. Calls with no link to Daytona get no comment, so review the changes and run your tests before you deploy them. Known custom legacy API URLs in client configuration, source, environment files, or deployment files trigger refusal before writes. Unverifiable configuration also requires review. Do not bypass these guards to migrate a custom-endpoint application.
 
 The tool runs from the project directory and requires a clean Git working tree. Run it before you install SDK 2.x: the TypeScript tool uses the installed SDK 0.x types to find client calls. The Python tool requires Python 3.9 or later, and the TypeScript tool requires Node.js 20 or later.
 
@@ -96,13 +101,13 @@ uvx daytona-upgrade . --yes
 
 The tool sets the dependency to **`daytona[v0-sdk]`** at the SDK 2.x release it targets. SDK 2.x requires Python 3.10 or later, and the tool reports a project that supports earlier versions.
 
-SDK 2.x runs one 0.x release as the Daytona v0 namespace. The tool reads the 0.x version of the project from its lockfile, or from the dependency file, and compares it with that release:
+Python and TypeScript SDK 2.x run one 0.x release as the Daytona v0 namespace. The tool reads the 0.x version of the project from its lockfile, or from the dependency file, and compares it with that release:
 
 | **Installed 0.x version**                       | **Result**                                                                                                                                       |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **The same release**                            | No report.                                                                                                                                       |
 | **An older release, or a newer patch release**  | A warning. Calls on the Daytona v0 namespace run the 0.x release of SDK 2.x. Review the 0.x changes between the two releases, then run your tests. |
-| **A newer minor release**                       | The tool refuses to run. The 0.x release of SDK 2.x lacks the newer 0.x methods. Use a later release of the tool, or pass **`--allow-newer-v0`**. |
+| **A newer minor release**                       | The tool refuses to run because its bundled 0.x release lacks newer methods. Use a later compatible tool release. |
 | **Unknown**                                     | A warning.                                                                                                                                       |
 
 | **Option**                   | **Description**                                                                                                         |
@@ -113,7 +118,7 @@ SDK 2.x runs one 0.x release as the Daytona v0 namespace. The tool reads the 0.x
 | **`--json`**                 | Print the report as JSON.                                                                                               |
 | **`--yes`**                  | Skip the confirmation prompt.                                                                                           |
 | **`--force`**                | Run on a Git working tree with uncommitted changes.                                                                     |
-| **`--drop-api-url`**         | Accept API URLs the tool cannot verify, such as URLs read from variables, as Daytona Cloud URLs.                        |
+| **`--drop-api-url`**         | Assert that unverifiable or environment API URLs target Daytona Cloud. Not a workaround for custom-endpoint migration. |
 | **`--strict`**               | Exit with code **`1`** when manual items remain.                                                                        |
 | **`--allow-newer-v0`**       | Upgrade a project on a newer 0.x minor release than the 0.x release of SDK 2.x, with a warning.                         |
 | **`--suggest-v2`**           | Add comments with the Daytona v2 equivalent of each call. See [move workload](#3-move-workload). |
@@ -123,7 +128,7 @@ Analysis covers the whole project and takes longer on large projects. In a large
 
 ## 2. Update your code
 
-SDK 2.x moves every resource operation into a version namespace. The client and its configuration are still imported from the package root. Resource types and errors for Daytona v0, such as sandboxes, sandbox create parameters, and the not found error, move to the Daytona v0 module. The [upgrade tool](#11-upgrade-tool) makes these changes where it can. Resolve each **`FIXME(daytona-upgrade)`** comment and each manual item it reported, and apply the same rules to the calls it did not change.
+Python and TypeScript SDK 2.x move every resource operation into a version namespace. The client and its configuration are still imported from the package root. Resource types and errors for Daytona v0, such as sandboxes, sandbox create parameters, and the not found error, move to the Daytona v0 module. The [upgrade tool](#11-upgrade-tool) makes these changes where it can. Resolve each **`FIXME(daytona-upgrade)`** comment and each manual item it reported, and apply the same rules to the calls it did not change.
 
 Add the Daytona v0 namespace to every call on the client. The client has no resource methods of its own in SDK 2.x: a call without a namespace fails. The application keeps calling Daytona v0, and code that already uses the namespace needs no change.
 
@@ -159,16 +164,16 @@ snapshots = daytona.v0.snapshot.list()
 
 ### Configuration
 
-One API key serves both namespaces. The client reads it from the environment or from the client configuration. The following table lists the API key and the settings that change in SDK 2.x:
+One API key serves both namespaces in Python and TypeScript. The client reads it from the environment or from the client configuration. The following table describes their SDK 2.x configuration, not the legacy Go, Ruby, or Java SDKs:
 
 | **Setting**                                | **SDK 2.x**                                                                                                                                                                                                 |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **`DAYTONA_API_KEY`**                      | Unchanged. The same key serves **`.v0`** and **`.v2`**.                                                                                                                                                     |
-| **`api_url`**, **`toolbox_url`**           | Removed. The client configuration raises an error when either is set. Remove a setting that names the default Daytona v0 API URL. Applications that use a custom API URL stay on SDK 0.x.                  |
+| **`api_url`**, **`toolbox_url`**           | Removed from the root client configuration. Remove settings naming the default Daytona v0 API URL. Keep custom legacy-endpoint applications on SDK 0.x; native v2 endpoint selection uses **`DAYTONA_V2_API_URL`**. |
 | **`target`**                               | Deprecated. It applies to **`.v0`** only. Pass **`target`** to each Daytona v0 sandbox create, or **`region_id`** (**`regionId`** in TypeScript) to each Daytona v0 snapshot create.                       |
-| **`DAYTONA_API_URL`**                      | Ignored by **`.v0`**. When set, it overrides the Daytona v2 API URL. Unset a **`DAYTONA_API_URL`** left from SDK 0.x, or **`.v2`** calls the Daytona v0 API.                                                |
-| **`DAYTONA_V2_API_URL`**                   | Ignored by **`.v0`**. When set, it overrides the Daytona v2 API URL and takes precedence over **`DAYTONA_API_URL`**.                                                                                        |
-| **`.env`** files                           | Read by **`.v0`**. **`.v2`** reads only the environment of the process.                                                                                                                                     |
+| **`DAYTONA_API_URL`**                      | Ignored for routing by both **`.v0`** and **`.v2`** in SDK 2.3.0. Custom values can warn. Review and remove stale legacy settings. |
+| **`DAYTONA_V2_API_URL`**                   | The only environment variable that overrides the native v2 API endpoint. Ignored by **`.v0`**. |
+| **`.env`** files                           | Read by **`.v0`**. Native **`.v2`** reads the process environment only; load **`.env`** explicitly before v2 access. |
 | **Missing API key**                        | Reported on the first **`.v0`** access, not by the client constructor. Code that catches a missing key around the constructor must access **`.v0`** inside the same **`try`** block.                         |
 | **`DaytonaConfig`** (Python)               | A dataclass, not a Pydantic model. Replace **`model_dump()`** with **`dataclasses.asdict()`**, **`model_copy()`** with **`dataclasses.replace()`**, and **`model_validate()`** with **`DaytonaConfig(**data)`**. |
 
@@ -195,7 +200,7 @@ sandbox.delete()
 
 ## 3. Move workload
 
-Move a workload to Daytona v2 by moving its calls from the Daytona v0 namespace to the Daytona v2 namespace. Both namespaces work in the same application with the same client, so you can move one workflow at a time. A sandbox created on Daytona v0 is reachable only through the Daytona v0 namespace, and a sandbox created on Daytona v2 only through the Daytona v2 namespace.
+In Python and TypeScript, move a workload by moving its complete sandbox workflow from `.v0` to `.v2`. Both namespaces work in the same application with the same client. A sandbox created on Daytona v0 is reachable only through `.v0`, and a sandbox created on Daytona v2 only through `.v2`. For Go, migrate manually to the separate native v2 module instead; there is no namespace rewrite. Ruby and Java SDK calls remain on Daytona v0.
 
 ```python
 from daytona import Daytona
@@ -209,7 +214,9 @@ for sandbox in daytona.v0.list():  # Daytona v0 sandboxes only
     print(sandbox.id)
 ```
 
-The [upgrade tool](#11-upgrade-tool) adds a comment above each Daytona v0 call with its Daytona v2 equivalent, the differences in behavior, and the other calls in the same sandbox workflow. Workflows that stop, start, pause, or archive a sandbox are marked to stay on Daytona v0, because sandbox lifecycle differs on Daytona v2. The comments start with **`daytona-v2:`**. The tool does not change calls or dependencies in this mode, and running it again replaces the comments. The <u>[**migration reference**](https://github.com/daytona/clients/blob/main/upgrade/MIGRATION.md)</u> lists the Daytona v2 equivalent of every Daytona v0 call.
+The [upgrade tool](#11-upgrade-tool) adds a comment above each Daytona v0 call with its Daytona v2 equivalent, behavior differences, and related workflow calls. SDK 2.3.0's suggestion mode remains conservative: it recommends `.v0` for workflows using stop, start, pause, archive, auto-stop, auto-pause, or auto-archive setters. This describes the tool's guidance, not the full native v2 lifecycle. The comments start with **`daytona-v2:`**. The tool does not change calls or dependencies in this mode, and running it again replaces the comments. The <u>[**migration reference**](https://github.com/daytona/clients/blob/main/upgrade/MIGRATION.md)</u> lists the Daytona v2 equivalent of every Daytona v0 call.
+
+Native persistent Linux sandboxes support stop/start with disk preservation and pause/resume with memory and process preservation. Enable persistence at creation; it cannot be changed later. Before manually migrating a workflow as a unit, check its [runtime lifecycle](https://www.daytona.com/docs/linux-sandboxes#persistence), [volume restrictions](https://www.daytona.com/docs/volumes), and timeout semantics. Sandboxes with attached volumes currently reject pause and fork. Daytona v2 has no archive or auto-archive operation, and no delete-after-stop timer.
 
 ```bash
 # Add the comments

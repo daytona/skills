@@ -2,26 +2,61 @@
 
 ## What is Daytona v2
 
-Daytona provides sandboxes for agents: hardware-isolated virtual machines, each with its own kernel, filesystem, network stack, and allocated vCPU, RAM, and disk. Sandboxes run as Linux (default, Firecracker microVMs), Windows, macOS, or GPU virtual machines. A running sandbox exposes a toolbox for code and command execution, sessions, file system and git operations, and computer use.
+Daytona provides sandboxes for agents: hardware-isolated virtual machines, each with its own kernel, filesystem, network stack, and allocated CPU, RAM, and disk. Linux Firecracker microVMs are the default. The platform also documents Windows, macOS, and GPU runtimes; availability depends on the organization, region, and plan. A running sandbox exposes a toolbox for code and command execution, sessions, file system and git operations, and computer use.
 
 Every sandbox belongs to a **project**. A project API key reaches only the sandboxes, images, snapshots, volumes, and secrets of its own project.
 
-**Scope:** This guide covers Daytona v2 (`app.daytona.com`, `api.daytona.com`). The SDKs are Python `daytona==2.1.0` and TypeScript `@daytona/sdk@2.1.0`.
+**Scope:** This guide covers Daytona v2 (`app.daytona.com`, `api.daytona.com`) and SDK 2.x. Python and TypeScript share a root client with `.v2` and `.v0` namespaces. Go uses a separate v2 module.
 
 ## Using v0 from the v2 SDK
 
-The v2 SDK also exposes the v0 API as `daytona.v0` (Python needs `pip install 'daytona[v0-sdk]==2.1.0'`). To move an organization's resources from v0, see [migrate-from-v0.md](./platform/migrate-from-v0.md).
+Send new Python and TypeScript operations through `daytona.v2`. Use `daytona.v0` only for existing v0 integrations; Python needs `pip install "daytona[v0-sdk]>=2,<3"`. Import root clients from `daytona` or `@daytona/sdk`. Import v2 types from `daytona.v2` or `@daytona/sdk/v2`, and v0 types from `daytona.v0` or `@daytona/sdk/v0`.
+
+An [SDK 0.x → 2.x upgrade](../daytona-v0/python-sdk/upgrade-to-v2.md) keeps workloads on `.v0`; it does not move resources or change platform behavior. For workload changes, compare the public [method migration reference](https://github.com/daytona/clients/blob/main/upgrade/MIGRATION.md). For organization resources and archived sandbox imports, see [migrate-from-v0.md](./platform/migrate-from-v0.md).
 
 ## Before You Start
 
-1. **SDK installed?** Check that the v2 SDK is installed: `pip show daytona` reports a `2.x` release, or `package.json` lists `@daytona/sdk` at `2.x`. A `0.x` version is the v0 SDK. Install with `pip install daytona==2.1.0` (Python 3.10 or later) or `npm install @daytona/sdk@2.1.0` (Node.js 22.15 or later).
-2. **API key set?** Check `DAYTONA_API_KEY` in the shell environment or in environment files. If it is not set, tell the user to create a project API key at [Daytona Dashboard > API Keys](https://app.daytona.com/dashboard/keys).
+1. **SDK installed?** Use `pip install "daytona>=2,<3"` (Python 3.10+) or `npm install @daytona/sdk@2` (Node.js 22.15+). A Python or TypeScript `0.x` package targets v0. See [Go installation](#sdk-essentials-go) for its separate module.
+2. **API key loaded?** Set `DAYTONA_API_KEY` in the process environment before creating the client. Native v2 clients do not load `.env` files. Load one explicitly with Python's `python-dotenv` or Node's `--env-file=.env`; see [authentication](./python-sdk/authentication.md). Create keys at [Daytona Dashboard > API Keys](https://app.daytona.com/dashboard/keys).
+3. **Permissions granted?** Creating sandboxes and using their toolbox require `write:sandboxes`. Cleanup separately requires `delete:sandboxes`; write does not grant delete. Image, snapshot, and volume operations need their own [scopes](./python-sdk/api-keys.md#scopes).
+
+Native v2 defaults to `https://api.daytona.com`. Set `DAYTONA_V2_API_URL` before client creation only when selecting another v2 endpoint. SDK 2.x ignores `DAYTONA_API_URL` for routing; it is not a v2 override. Pass the region per create, not in root client configuration. See the current [Python](https://www.daytona.com/docs/python-sdk.md#configure-the-client), [TypeScript](https://www.daytona.com/docs/typescript-sdk.md), and [Go](https://www.daytona.com/docs/go-sdk.md#configure-the-client) configuration docs.
 
 ## Sandbox Lifetime
 
-A Linux sandbox is deleted automatically when its timeout elapses. When a create sets no timeout, Daytona applies the project's [lifecycle default](./python-sdk/projects.md#lifecycle-defaults), or the platform default if one is enabled. The timeout starts when the sandbox starts running, and activity does not extend it. Set `lifecycle_policy` at create for any sandbox that must live a known length of time. The maximum is 86,400 seconds (24 hours) unless the organization or its plan sets a different maximum; a longer request is refused, not shortened.
+Linux sandboxes are **ephemeral by default**: their lifecycle timeout deletes them, and they cannot stop/start or pause/resume. Choose persistence at creation with Python `daytona.v2.create(persistent=True)` or TypeScript `daytona.v2.create({ persistent: true })`; it cannot be enabled later.
 
-Linux sandboxes cannot be stopped, started, paused, or archived. Delete discards the filesystem and memory. To keep state, capture an image, take a snapshot, or write files to a volume. See [persistence.md](./python-sdk/persistence.md).
+| Persistent Linux action | Preserves | Behavior |
+|---|---|---|
+| Stop, then start | Disk | New boot; running processes and memory are lost |
+| Pause, then resume | Disk, processes, and memory | Continues the saved boot; reconnect external clients as needed |
+| Delete | Independently stored images, snapshots, and volumes | Permanently discards the sandbox's writable disk and memory |
+
+Persistence is not a backup. Attached volumes prevent Linux pause, fork, and memory snapshots; use stop/start instead. Linux supports disk and bucket volumes, macOS supports disk volumes only, and Windows/GPU sandboxes do not attach volumes. See [persistence.md](./python-sdk/persistence.md) and [volumes.md](./python-sdk/volumes.md).
+
+The wall-clock lifetime starts when a sandbox runs and restarts on start/resume; activity does not extend it. Python and TypeScript v2 lifecycle values use **seconds**, not legacy v0 auto-stop minutes. A per-create policy overrides the project's lifecycle default; otherwise the platform default is 300 seconds, bounded by the organization's maximum. The default action deletes ephemeral Linux sandboxes and pauses persistent Linux sandboxes. Set the intended action explicitly, especially when attaching volumes.
+
+The usual lifetime maximum is 86,400 seconds, but effective organization/plan policy governs it. Over-limit requests are refused, not silently shortened. Idle policy is separate. Daytona v2 has **no archive state and no delete-after-stop timer**. Inspect the effective policy and current [lifecycle defaults](./python-sdk/projects.md#lifecycle-defaults) rather than copying v0 timers.
+
+This self-contained example creates a persistent Linux sandbox, stops and starts it, then deletes **only that sandbox**:
+
+```python
+from daytona import Daytona
+
+with Daytona() as daytona:
+    sandbox = daytona.v2.create(
+        persistent=True,
+        lifecycle_policy={"timeout_seconds": 3600, "on_timeout": "stop"},
+    )
+    try:
+        sandbox.wait(until="started", timeout=120)
+        sandbox.stop()
+        sandbox.start()
+    finally:
+        sandbox.delete()
+```
+
+To retain a workspace across application runs, save its ID and delete it only when finished. Closing a root client releases connections; it does **not** stop or delete sandboxes. Current [billing docs](https://www.daytona.com/docs/billing.md#sandbox-billing) and the [pricing FAQ](https://www.daytona.com/pricing) disagree on retained stopped/paused state charges. Confirm the applicable metering before quoting those costs; independently retained volumes, images, and snapshots need separate cleanup.
 
 ## SDK Essentials: Python
 
@@ -31,7 +66,7 @@ Linux sandboxes cannot be stopped, started, paused, or archived. Delete discards
 from daytona import Daytona
 from daytona.v2 import Resources
 
-# Reads DAYTONA_API_KEY from the environment; the block closes the client's connections
+# Reads DAYTONA_API_KEY; exiting closes connections, not the sandbox
 with Daytona() as daytona:
     sandbox = daytona.v2.create(
         name="my-sandbox",
@@ -45,17 +80,21 @@ with Daytona() as daytona:
 
 For async code, use `AsyncDaytona` with `async with` and `await` every call.
 
+The following Python fragments assume an open `daytona` root client and a `started` sandbox. Run them inside its `with` block. A sandbox handle from a closed client cannot make requests; reconnect by ID through a new client's `.v2.get(...)`.
+
 ### Run commands
 
 ```python
 response = sandbox.process.run("ls -la")
-print(response.exit_code, response.stdout, response.stderr)
+print(response.exit_code, response.stdout, response.stderr, response.reason)
 
-# Run as another user or shell, with a client-side timeout in seconds
-response = sandbox.process.run("whoami", user="nobody", shell="bash", timeout=30)
+# Caller waits at most 30 seconds; the server kills the process tree after 60
+response = sandbox.process.run("ls -la", timeout=30, execution_timeout=60)
 ```
 
-When `timeout` elapses, `reason` is `"timed_out"`, `exit_code` is `None`, and the command keeps running.
+`timeout` bounds the caller's wait, not execution. If it expires while the command runs, `reason` is `"timed_out"` and `exit_code` is `None`; the command continues. `execution_timeout` is the server-side deadline that kills the process tree; omitted or `0` means none. Results also expose `output` and `logs`. TypeScript uses `timeoutSeconds`, `executionTimeoutSeconds`, and `exitCode`.
+
+A transport failure during command submission does not prove the command failed to start. Do not blindly replay non-idempotent commands. Reconcile process state or application-side effects first; use a saved process handle when one is available. See [process execution](./python-sdk/process-execution.md).
 
 ### Run code
 
@@ -71,17 +110,19 @@ if response.error:
 ### File operations
 
 ```python
-sandbox.fs.write_text("/home/daytona/workspace/data.txt", "Hello, Daytona!")
-print(sandbox.fs.read_text("/home/daytona/workspace/data.txt"))
+sandbox.fs.write_text("/tmp/data.txt", "Hello, Daytona!")
+print(sandbox.fs.read_text("/tmp/data.txt"))
 
-files = sandbox.fs.list("/home/daytona/workspace")
+files = sandbox.fs.list("/tmp")
 for f in files.items:
     print(f.name, f.is_dir, f.size)
 
 # Stream large files between local disk and the sandbox
-sandbox.fs.upload_file("local.csv", "/home/daytona/workspace/data.csv")
-sandbox.fs.download_file("/home/daytona/workspace/result.bin", "result.bin")
+sandbox.fs.upload_file("local.csv", "/tmp/data.csv")
+sandbox.fs.download_file("/tmp/result.bin", "result.bin")
 ```
+
+These are scratch paths, not an assumed image workspace. Choose persistent storage for files that must survive deletion.
 
 ### Delete
 
@@ -113,35 +154,52 @@ The TypeScript SDK (`@daytona/sdk`) mirrors the Python API with camelCase names.
 import { Daytona } from '@daytona/sdk'
 
 const daytona = new Daytona()
-const sandbox = await daytona.v2.create({
-  lifecyclePolicy: { timeoutSeconds: 3600, onTimeout: 'delete' },
-})
+try {
+  const sandbox = await daytona.v2.create({
+    lifecyclePolicy: { timeoutSeconds: 3600, onTimeout: 'delete' },
+  })
+  try {
+    if (sandbox.state !== 'started') {
+      throw new Error(`Sandbox is not ready: ${sandbox.state}`)
+    }
 
-const run = await sandbox.process.run('ls -la')
-console.log(run.exitCode, run.stdout)
+    const run = await sandbox.process.run('ls -la', {
+      timeoutSeconds: 30,
+      executionTimeoutSeconds: 60,
+    })
+    console.log(run.exitCode, run.stdout, run.stderr, run.reason)
 
-const code = await sandbox.runCode('print("Hello World")')
-console.log(code.logs.stdout)
+    const code = await sandbox.runCode('print("Hello World")')
+    console.log(code.logs.stdout)
 
-await sandbox.fs.writeText('/home/daytona/workspace/data.txt', 'Hello, Daytona!')
-console.log(await sandbox.fs.readText('/home/daytona/workspace/data.txt'))
-
-await sandbox.delete()
+    await sandbox.fs.writeText('/tmp/data.txt', 'Hello, Daytona!')
+    console.log(await sandbox.fs.readText('/tmp/data.txt'))
+  } finally {
+    await sandbox.delete() // Deletes only this example's sandbox
+  }
+} finally {
+  await daytona.close() // Releases connections even if sandbox cleanup fails
+}
 ```
 
 Examples use top-level `await`, which needs an ES module project (`npm pkg set type=module`). For the full TypeScript SDK, see [typescript-sdk/README.md](./typescript-sdk/README.md).
 
+## SDK Essentials: Go
+
+Use Go 1.26+ and install `go get go.daytona.com/sdk/v2@latest`. Import `go.daytona.com/sdk/v2`; its package name is `daytona`. This v2-only module calls methods directly on its client, without `.v0` or `.v2` namespaces. The legacy `github.com/daytona/clients/sdk-go` module targets v0, not v2.
+
+Use the current official [Go SDK guide](https://www.daytona.com/docs/go-sdk.md), [client reference](https://www.daytona.com/docs/go-sdk/daytona.md), and [sandbox reference](https://www.daytona.com/docs/go-sdk/sandbox.md). Go uses `context.Context` and `time.Duration`, rather than Python/TypeScript timeout numbers. Close the client separately from deleting its sandboxes.
+
 ## Common Patterns
+
+These snippets are separate alternatives, not one cleanup-managed program. Reuse an open root client, and track the sandboxes and images each alternative creates for explicit cleanup.
 
 ### Custom environments
 
 A sandbox create does not pull from a registry. It boots a registered image by name or ID, or the platform default image when none is given. Register an image first, or build one and create the sandbox in one call.
 
 ```python
-from daytona import Daytona
 from daytona.v2 import ImageBuilder
-
-daytona = Daytona()
 
 # One-off: build an anonymous image from a Dockerfile and create the sandbox from it
 sandbox = daytona.v2.create_from_build(
@@ -162,14 +220,14 @@ sandbox = daytona.v2.create("my-env")
 image = daytona.v2.images.pull("python:3.12-slim", name="python-3.12")
 while image.status not in ("ready", "failed"):
     image = daytona.v2.images.get(image.id, wait="ready")
+if image.status == "failed":
+    raise RuntimeError(image.error)
 sandbox = daytona.v2.create("python-3.12")
 ```
 
 ```typescript
-import { Daytona } from '@daytona/sdk'
 import { ImageBuilder } from '@daytona/sdk/v2'
 
-const daytona = new Daytona()
 const sandbox = await daytona.v2.createFromBuild(
   ImageBuilder.fromDockerfile('FROM python:3.12-slim\nRUN pip install requests\n'),
 )
@@ -185,7 +243,9 @@ A create from an image that is not ready fails, so wait for `ready` after a pull
 | Resume running processes and memory | `sandbox.create_snapshot(name)`, then `daytona.v2.create_from_snapshot(name)` | Memory and disk |
 | Keep data across sandboxes | Volumes, attached at create | Files on the volume |
 
-A Linux snapshot requires a running sandbox that is persistent, served from a warm template, or restored from a memory snapshot. Snapshot, image, and capture calls return before the work finishes; wait for status `ready` with `daytona.v2.snapshots.get(id, wait="ready")` or `daytona.v2.images.get(id, wait="ready")`. See [snapshots.md](./python-sdk/snapshots.md) and [volumes.md](./python-sdk/volumes.md).
+A Linux memory snapshot requires a **running, resumable source**: a persistent sandbox, one restored from a memory snapshot, or one created from an image that was not captured from a sandbox. It must have **no attached volumes**. Windows and macOS do not support these Linux memory snapshots. Capture runs asynchronously; poll `daytona.v2.snapshots.get(id, wait="ready")` or `daytona.v2.images.get(id, wait="ready")` until `ready` or `failed`, and handle failure before reuse. See [snapshots.md](./python-sdk/snapshots.md).
+
+Linux disk volumes are private filesystem copies, not immediately shared folders. Commit/pull publishes and refreshes changes; the final commit on sandbox deletion can publish asynchronously after deletion reports complete. Confirm publication before a successor depends on it. Bucket volumes instead access shared object storage directly. Deleting a sandbox leaves its volume, but deleting a managed volume is destructive, not a backup strategy. See [volumes.md](./python-sdk/volumes.md).
 
 ### Long-running processes
 
@@ -202,13 +262,13 @@ saved = handle.to_json()
 handle = sandbox.process.connect(saved)
 ```
 
-Use a session (`sandbox.process.create_session()`) when commands must share the working directory and environment. Toolbox requests and toolbox commands that are still running count as activity for the idle timeout; for work that Daytona does not count as activity, call `sandbox.reset_idle_timer()`. The wall-clock timeout is not affected by activity. See [process-execution.md](./python-sdk/process-execution.md) and [log-streaming.md](./python-sdk/log-streaming.md).
+Use a session (`sandbox.process.create_session()`) when commands must share the working directory and environment. Command deadlines, caller wait budgets, and sandbox idle expiry are separate controls. Check current [idle-activity rules](https://www.daytona.com/docs/linux-sandboxes.md#timeouts); use `sandbox.reset_idle_timer()` when work does not count as activity. Resetting idle activity does not extend the wall-clock lifetime. See [process-execution.md](./python-sdk/process-execution.md) and [log-streaming.md](./python-sdk/log-streaming.md).
 
 ### Preview URLs
 
 Sandboxes expose HTTP services on preview URLs. A port becomes a private endpoint when you first request its preview link.
 
-- **Token-authenticated:** Python `sandbox.ports.preview_link(port)`, TypeScript `sandbox.ports.previewLink(port)`. Returns `.url` and `.token`. Send the token in the `x-daytona-preview-token` header.
+- **Token-authenticated:** Python `sandbox.ports.preview_link(port)`, TypeScript `sandbox.ports.previewLink(port)`. Returns `.url` and `.token`. Send the token in the `x-daytona-preview-token` header. With a project API key, the SDK returns a **port-scoped** credential: request credentials separately for every port, and refresh expired tokens by requesting the link again.
 - **Signed URL (shareable):** Python `sandbox.ports.signed_preview_link(port, expires_in_seconds=3600)`, TypeScript `sandbox.ports.signedPreviewLink(...)`. The token is embedded in the URL. The server default expiry is 60 seconds, so set it explicitly.
 - **Public:** Python `sandbox.ports.expose(port, public=True)`, TypeScript `sandbox.ports.expose(...)`. No credential needed.
 
@@ -251,38 +311,33 @@ The SDK errors derive from `DaytonaError`, which carries a `code` field (for exa
 |---|---|
 | `RequestTimeoutError` | A wait, such as `sandbox.wait()` or an image wait with `timeout`, ran out |
 | `SandboxTerminalStateError` | `sandbox.wait()` saw `destroying`, `destroyed`, or `error` before the target state |
-| `LimitExceededError` | An organization limit was reached (HTTP 429, code `LIMIT_EXCEEDED`) |
-| `RateLimitError` | The API rate limit was reached (HTTP 429) |
+| `LimitExceededError` | Organization capacity/policy limit reached (HTTP 429, `LIMIT_EXCEEDED`); free capacity or change the named limit |
+| `RateLimitError` | HTTP 429: inspect `code`; `RATE_LIMITED` is request throttling, while `OVERLOADED` is queue admission pressure |
 | `BadRequestError` | Invalid arguments, sometimes raised before any request is sent |
 
 An exception raised by code in `run_code` is not an SDK error; it is returned in `response.error`. Full lists: [python-sdk/reference/errors.md](./python-sdk/reference/errors.md), [typescript-sdk/reference/errors.md](./typescript-sdk/reference/errors.md).
 
+For `RATE_LIMITED` and `OVERLOADED`, honor `Retry-After`/`retry_after_seconds` (TypeScript `retryAfterSeconds`) when retrying a safe operation. Authentication throttling requires fixing credentials first. `LIMIT_EXCEEDED` has no `Retry-After`; waiting alone does not raise the limit. See the current [rate-limit contract](https://www.daytona.com/docs/limits.md#rate-limit-errors).
+
 ## Limits
 
-| Linux sandbox | Default | Minimum |
-|---|---|---|
-| CPU | 0.5 cores | 0.125 cores |
-| Memory | 1 GiB | 0.5 GiB |
-| Disk | 0.5 GiB, or 10 GiB when CPU or memory is set | 10 GiB |
+`cpu`, `memory`, and `disk` in `Resources` are guaranteed resources, reserved and billed as a floor. `cpu_max`, `memory_max`, and `disk_max` cap usage. CPU is in **cores**: one core is two vCPUs only where SMT is available and enabled, and one vCPU otherwise. Memory and disk use GiB. See [resource configuration](./python-sdk/linux-sandboxes.md#resources) and the current [billing units](https://www.daytona.com/docs/billing.md#sandbox-billing).
 
-`cpu`, `memory`, and `disk` in `Resources` are the guaranteed resources, reserved and billed as a floor. `cpu_max`, `memory_max`, and `disk_max` are the limits the sandbox can use, up to the sandbox limits of the plan. One core is 2 vCPUs, and `cpu_max` is a multiple of 0.5 cores.
+Disk defaults and minima are not reproduced here; confirm accepted values for the deployment rather than guessing from inconsistent default/minimum tables. Request the intended disk size explicitly.
 
-| Sandbox limit | Starter | Team | Enterprise |
-|---|---|---|---|
-| Cores | 64 | 64 | Custom |
-| Memory | 128 GiB | 128 GiB | Custom |
-| Ephemeral disk | 512 GiB | 1 TiB | 3 TiB |
-| GPU cards | 1 | 8 | 8 |
-| Session length | 24 hours | 48 hours | Custom |
+### Check volatile constraints live
 
-Organization limits cap members, concurrent sandboxes (Starter 100, Team 5,000), GPU cards, Windows core licenses, and Mac reservations. A request above a limit is rejected. Read the current usage and limits with `daytona.v2.get_limits()`. See [limits.md](./python-sdk/limits.md), [sandboxes.md](./python-sdk/sandboxes.md#resources), and [linux-sandboxes.md](./python-sdk/linux-sandboxes.md#resources).
+- **Availability:** A runtime's documentation does not establish access for a particular organization, region, or plan. Read the live [regions](https://www.daytona.com/docs/regions.md#list-regions), [hardware catalogs](https://www.daytona.com/docs/api/daytona/catalog.md), and plan entitlements before choosing capacity. Read effective organization usage/limits with `daytona.v2.get_limits()` or `daytona.v2.getLimits()`; this requires `read:limits`. See [limits](./python-sdk/limits.md) and [plan lookup](https://www.daytona.com/docs/billing.md#get-the-plan).
+- **Release versus deployment:** A merged change or closed issue is not proof of a published SDK release or a deployed server capability. Check the installed package, [published releases](https://github.com/daytona/clients/releases), and the target deployment separately.
+- **Billing and credits:** Confirm current prices, credit eligibility, expiry, and wallet balances through [billing](https://www.daytona.com/docs/billing.md) and [pricing](https://www.daytona.com/pricing). If public pages and the account disagree, confirm with Daytona before promising costs or credits. Do not promise free credits.
+- **Integration gaps:** Public issues remain open as of 2026-11-28: [#671](https://github.com/daytona/clients/issues/671) tracks Windows sandbox creation missing from the SDKs/CLI; [#394](https://github.com/daytona/clients/issues/394) concerns TypeScript `Image` local-file helpers in ESM bundles under Next.js/Turbopack and standalone output. These scoped reports do not establish that all Windows operations or all v2 image operations fail. Check their status and the released package; no workaround is assumed here.
 
 ## Quick Decision Tree
 
 | I need to... | Start here |
 |---|---|
 | Run code or commands in an isolated environment | SDK Essentials above, then `./<lang>-sdk/process-execution.md` and `code-execution.md` |
-| Keep a sandbox alive longer, or delete it when idle | `./<lang>-sdk/linux-sandboxes.md#timeouts` |
+| Keep a sandbox across sessions, or act when idle | Sandbox Lifetime above, then `./<lang>-sdk/linux-sandboxes.md#persistence` and `#timeouts` |
 | Build a custom environment (packages, OS, Dockerfile) | `./<lang>-sdk/images.md` |
 | Start sandboxes with processes already running | `./<lang>-sdk/snapshots.md` |
 | Keep files after a sandbox is deleted | `./<lang>-sdk/persistence.md` and `volumes.md` |
@@ -296,6 +351,7 @@ Organization limits cap members, concurrent sandboxes (Starter 100, Team 5,000),
 | Use cheaper capacity that can be reclaimed | `./<lang>-sdk/preemption.md` |
 | Run thousands of sandboxes concurrently | `./<lang>-sdk/scale.md` |
 | Move from Daytona v0 | `./platform/migrate-from-v0.md` |
+| Upgrade the Python/TypeScript SDK while keeping v0 workloads | [SDK upgrade guide](../daytona-v0/python-sdk/upgrade-to-v2.md) |
 
 Replace `<lang>-sdk` with `python-sdk` or `typescript-sdk`.
 
