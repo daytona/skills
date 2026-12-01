@@ -4,7 +4,7 @@ An agent skill for creating and running sandboxes on the Daytona platform. Inclu
 
 | Version    | Covers                                                |
 | ---------- | ----------------------------------------------------- |
-| Daytona v2 | API, CLI, Python and TypeScript SDKs                  |
+| Daytona v2 | API, CLI, Python, TypeScript, and Go SDKs             |
 | Daytona v0 | API, CLI, Python, TypeScript, Java, Go, and Ruby SDKs |
 
 The skill entrypoint identifies which version the code targets and routes the agent to the guide and references for that version.
@@ -61,8 +61,10 @@ skills/daytona/
     │   ├── platform/           # Platform reference
     │   ├── python-sdk/         # Python SDK feature guides
     │   │   └── reference/      # Python SDK class and method reference
-    │   └── typescript-sdk/     # TypeScript SDK feature guides
-    │       └── reference/      # TypeScript SDK class and method reference
+    │   ├── typescript-sdk/     # TypeScript SDK feature guides
+    │   │   └── reference/      # TypeScript SDK class and method reference
+    │   └── go-sdk/             # Go SDK feature guides
+    │       └── reference/      # Go SDK class and method reference
     └── daytona-v0/
         ├── README.md           # Daytona v0 guide
         ├── api/                # API reference
