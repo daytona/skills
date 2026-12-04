@@ -96,17 +96,19 @@ CPU architectures are the instruction sets that processors run, and a program co
 
 [CPU types](./linux-sandboxes.md#cpu-types) are the processor models that hosts are built with. Models of the same architecture run the same programs but differ in speed and in the instructions they support.
 
-| **CPU type**           | **CPU architecture** |
-| ---------------------- | -------------------- |
-| **AMD Zen 3**          | amd64                |
-| **AMD Zen 4**          | amd64                |
-| **AMD Zen 5**          | amd64                |
-| **AMD Zen 5c**         | amd64                |
-| **AWS Graviton3**      | arm64                |
-| **AWS Graviton4**      | arm64                |
-| **Graviton**           | arm64                |
-| **Intel Arrow Lake 1** | amd64                |
-| **Intel Arrow Lake 2** | amd64                |
+| **CPU type**              | **CPU architecture** |
+| ------------------------- | -------------------- |
+| **AMD Zen 3**             | amd64                |
+| **AMD Zen 4**             | amd64                |
+| **AMD Zen 5**             | amd64                |
+| **AMD Zen 5c**            | amd64                |
+| **AWS Graviton3**         | arm64                |
+| **AWS Graviton4**         | arm64                |
+| **Graviton**              | arm64                |
+| **Intel Emerald Rapids**  | amd64                |
+| **Intel Granite Rapids**  | amd64                |
+| **Intel Ice Lake**        | amd64                |
+| **Intel Sapphire Rapids** | amd64                |
 
 ### GPU models
 
