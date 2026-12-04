@@ -1108,17 +1108,19 @@ A CPU type is a processor model that a Linux sandbox can request when it is crea
 
 Request a CPU type when a workload must run on the same processor model every time, such as a benchmark, and [list the CPU types](#list-cpu-types) of the region to check that the type is exact there. A request can run on a higher-tier type of the same architecture when no host of the requested type takes it, and never on a lower one. A type that no host in the region serves, exactly or as a fallback, is accepted, and the sandbox waits until its create timeout deletes it.
 
-| **CPU type**           | **ID**       | **CPU architecture** |
-| ---------------------- | ------------ | -------------------- |
-| **AMD Zen 3**          | `zen3`       | amd64                |
-| **AMD Zen 4**          | `zen4`       | amd64                |
-| **AMD Zen 5**          | `zen5`       | amd64                |
-| **AMD Zen 5c**         | `zen5c`      | amd64                |
-| **AWS Graviton3**      | `graviton3`  | arm64                |
-| **AWS Graviton4**      | `graviton4`  | arm64                |
-| **Graviton**           | `graviton`   | arm64                |
-| **Intel Arrow Lake 1** | `arrowlake1` | amd64                |
-| **Intel Arrow Lake 2** | `arrowlake2` | amd64                |
+| **CPU type**              | **ID**           | **CPU architecture** |
+| ------------------------- | ---------------- | -------------------- |
+| **AMD Zen 3**             | `zen3`           | amd64                |
+| **AMD Zen 4**             | `zen4`           | amd64                |
+| **AMD Zen 5**             | `zen5`           | amd64                |
+| **AMD Zen 5c**            | `zen5c`          | amd64                |
+| **AWS Graviton3**         | `graviton3`      | arm64                |
+| **AWS Graviton4**         | `graviton4`      | arm64                |
+| **Graviton**              | `graviton`       | arm64                |
+| **Intel Emerald Rapids**  | `emeraldrapids`  | amd64                |
+| **Intel Granite Rapids**  | `graniterapids`  | amd64                |
+| **Intel Ice Lake**        | `icelake`        | amd64                |
+| **Intel Sapphire Rapids** | `sapphirerapids` | amd64                |
 
 1. Go to [Daytona Sandboxes ↗](https://app.daytona.com/dashboard/sandboxes)
 2. Click **Create**
