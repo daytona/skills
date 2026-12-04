@@ -115,9 +115,7 @@ Authentication uses Bearer tokens; each operation's security declaration names t
 | `GET` | `/mac-catalog` | [Get the Mac catalog](./catalog.md#get-the-mac-catalog) | [catalog](./catalog.md) |
 | `GET` | `/mac-models` | [List Mac models](./catalog.md#list-mac-models) | [catalog](./catalog.md) |
 | `GET` | `/sandboxes/{sandbox_id}/usage` | [Get current sandbox usage](./usage.md#get-current-sandbox-usage) | [usage](./usage.md) |
-| `GET` | `/sandboxes/{sandbox_id}/usage/history` | [Get sandbox usage history](./usage.md#get-sandbox-usage-history) | [usage](./usage.md) |
 | `GET` | `/usage/budget` | [Get the project's spend budget](./usage.md#get-the-projects-spend-budget) | [usage](./usage.md) |
-| `GET` | `/usage/report` | [Get a project usage report](./usage.md#get-a-project-usage-report) | [usage](./usage.md) |
 | `GET` | `/me` | [Get the current user](./users.md#get-the-current-user) | [users](./users.md) |
 | `GET` | `/me/privacy-policy` | [Get the privacy policy status](./users.md#get-the-privacy-policy-status) | [users](./users.md) |
 | `POST` | `/me/privacy-policy/accept` | [Accept the privacy policy](./users.md#accept-the-privacy-policy) | [users](./users.md) |

@@ -211,9 +211,12 @@ func (s *Images) Delete(ctx context.Context, id string) error
 ```
 
 Delete deletes an image by ID or name. A missing image returns ErrNotFound.
-While a sandbox still uses the image it returns ErrConflict; this includes
-the few seconds after Sandbox.Delete returned, until the platform released
-the image, so retry a conflict after a moment.
+While the only sandboxes still using the image are being deleted, the API
+refuses with CodeSandboxTransitionInProgress, which Delete retries for up to
+30 seconds (honouring its retry hint), or, on an API that does not send that
+code for deletes yet, a plain ErrConflict. A plain ErrConflict, which is also
+the answer while a live sandbox still uses the image, returns at once; right
+after Sandbox.Delete, retry it after a moment.
 
 #### Images.FollowBuildLogs
 
