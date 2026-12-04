@@ -122,6 +122,16 @@ bounds. Returns as soon as the build is submitted; wait with
 def delete(image_id: str, /) -> None
 ```
 
+Delete an image by id or name.
+
+While the only sandboxes still using the image are being deleted, the
+API refuses with 409 `SANDBOX_TRANSITION_IN_PROGRESS`, which this
+method retries for up to 30 seconds (honouring its retry hint), or, on
+an API that does not send that code for deletes yet, a plain
+`CONFLICT`. A plain `CONFLICT`, which is also the answer while a
+live sandbox still uses the image, raises `ConflictError` at
+once; right after deleting a sandbox, retry it after a moment.
+
 #### ImagesService.follow\_build\_logs
 
 ```python
@@ -426,6 +436,16 @@ a failed read afterwards raises its error.
 ```python
 async def delete(image_id: str, /) -> None
 ```
+
+Delete an image by id or name.
+
+While the only sandboxes still using the image are being deleted, the
+API refuses with 409 `SANDBOX_TRANSITION_IN_PROGRESS`, which this
+method retries for up to 30 seconds (honouring its retry hint), or, on
+an API that does not send that code for deletes yet, a plain
+`CONFLICT`. A plain `CONFLICT`, which is also the answer while a
+live sandbox still uses the image, raises `ConflictError` at
+once; right after deleting a sandbox, retry it after a moment.
 
 #### AsyncImagesService.list
 
@@ -795,7 +815,7 @@ BuildLogEvent = BuildLogStateEvent | BuildLogChunkEvent | BuildLogGapEvent | Bui
 ## BuildLogsCallback
 
 ```python
-BuildLogsCallback = Callable[[str], 'None | Awaitable[None]']
+BuildLogsCallback = Callable[[str], Optional[Awaitable[None]]]
 ```
 
 Receives decoded build output; may return an awaitable, awaited before the next event.
@@ -803,7 +823,7 @@ Receives decoded build output; may return an awaitable, awaited before the next 
 ## BuildLogEventCallback
 
 ```python
-BuildLogEventCallback = Callable[[BuildLogEvent], 'None | Awaitable[None]']
+BuildLogEventCallback = Callable[[BuildLogEvent], Optional[Awaitable[None]]]
 ```
 
 Receives each typed `BuildLogEvent`; may return an awaitable, awaited before the next event.
