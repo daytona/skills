@@ -62,6 +62,7 @@
 - [ForkSandboxRequest](#forksandboxrequest)
 - [Health](#health)
 - [Image](#image)
+- [ImageBuildPage](#imagebuildpage)
 - [ImageConversion](#imageconversion)
 - [ImageOrigin](#imageorigin)
 - [ImagePage](#imagepage)
@@ -251,6 +252,7 @@
 - [DesktopEnvironment](#desktopenvironment)
 - [DesktopResolution](#desktopresolution)
 - [ApiErrorCode](#apierrorcode)
+- [ImageBuild](#imagebuild)
 - [ImageRetention](#imageretention)
 - [ImageSourceValue](#imagesourcevalue)
 - [ImportedFrom](#importedfrom)
@@ -322,6 +324,9 @@
 - [ChargeStatus](#chargestatus)
 - [OidcProvider](#oidcprovider)
 - [CpuArchitecture](#cpuarchitecture)
+- [ImageBuildCause](#imagebuildcause)
+- [ImageBuildChargeStatus](#imagebuildchargestatus)
+- [ImageBuildStatus](#imagebuildstatus)
 - [InvitationStatus](#invitationstatus)
 - [InvoicePaymentStatus](#invoicepaymentstatus)
 - [InvoiceStatus](#invoicestatus)
@@ -944,6 +949,7 @@ API health and build identity.
 | `format_version` | integer (int32) | Yes | Image format version: `1` for images imported from Daytona v0, `2` for the current format. See `status` for image readiness. |
 | `id` | string | Yes | The image ID. |
 | `imported_from` | [ImportedFrom](#importedfrom) | No | The source platform and resource ID when this image was imported. |
+| `last_build` | null \| [ImageBuild](#imagebuild) | No | The image's newest build, or null for an image that was not built from a Dockerfile, including every platform image. In `GET /images/search` results it is read from the search index, so it can briefly lag a build that just started or ended. |
 | `layer_count` | integer (int32) \| null | No | The number of filesystem layers, or null until the build completes. |
 | `name` | string \| null | No | The image name, or null for an anonymous image. |
 | `origin` | string | Yes | How the image was created. |
@@ -954,6 +960,15 @@ API health and build identity.
 | `source` | null \| [ImageSourceValue](#imagesourcevalue) | No | The image source. |
 | `status` | string | Yes | The build status. |
 | `updated_at` | string (date-time) | Yes | When the image was last updated. |
+
+## ImageBuildPage
+
+Page of image builds (`GET /images/{id}/builds`).
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `image_builds` | array of [ImageBuild](#imagebuild) | Yes | The image builds in this page, newest first. |
+| `next_cursor` | string \| null | No | Opaque keyset token for the next page; null on the last page. |
 
 ## ImageConversion
 
@@ -2765,6 +2780,28 @@ when `source` is `DAYTONA_API`.
 
 Type: string: `ORG_SUSPENDED`, `SANDBOX_ABUSE_HOLD`, `PROJECT_BUDGET_EXCEEDED`, `FEATURE_NOT_ENABLED`, `ENTITLEMENT_REQUIRED`, `EMAIL_ACCESS_DENIED`, `GPU_ACCESS_UNDER_REVIEW`, `SIGNUP_NOT_INVITED`, `USER_SUSPENDED`, `OVERLOADED`, `DELETE_LOCK_TIMEOUT`, `RATE_LIMITED`, `LIMIT_EXCEEDED`, `IMAGE_TOO_LARGE`, `SNAPSHOT_TOO_LARGE`, `IF_MATCH_REQUIRED`, `STALE_SECRETS_REVISION`, `SECRETS_TRANSITION_IN_PROGRESS`, `STALE_NETWORK_POLICY_REVISION`, `SECRET_ALREADY_EXISTS`, `NETWORK_POLICY_DOMAINS_REQUIRE_BLOCK_ALL`, `NETWORK_POLICY_TRANSITION_IN_PROGRESS`, `SANDBOX_TRANSITION_IN_PROGRESS`, `BILLING_DISABLED`, `BILLING_UNREACHABLE`, `BILLING_UNAVAILABLE`, `BILLING_NOT_PROVISIONED`, `CHARGE_NOT_FOUND`, `INVOICE_NOT_FOUND`, `COUPON_NOT_FOUND`, `COUPON_EXPIRED`, `COUPON_LIMIT_REACHED`, `COUPON_ALREADY_REDEEMED`, `INVOICE_NOT_FINALIZED`, `INVOICE_NOT_PAYABLE`, `CHARGE_NOT_SUCCEEDED`, `PLAN_UNCHANGED`, `PLAN_CHANGE_PENDING`, `PLAN_MANAGED_BY_OPERATOR`, `PAYMENT_METHOD_REQUIRED`, `BILLING_ACCOUNT_CONFLICT`, `UNKNOWN_PLAN`, `PLAN_REQUIRES_SALES`, `AUTOMATIC_TOP_UP_NOT_AVAILABLE`, `SEARCH_NOT_CONFIGURED`, `SEARCH_UNAVAILABLE`, `WEBHOOKS_NOT_CONFIGURED`, `WEBHOOKS_NOT_INITIALIZED`, `WEBHOOKS_PROVIDER_UNAVAILABLE`, `UNSUPPORTED_VOLUME_TYPE`, `BUCKET_CREATE_FAILED`, `BUCKET_DELETE_FAILED`, `BUCKET_NOT_EMPTY`, `ORIGIN_IMPORT_ONLY`, `READ_ONLY_UNSUPPORTED`, `VOLUME_NOT_FOUND`, `WORKLOAD_PLANE_ELSEWHERE`, `MANAGEMENT_PLANE_ELSEWHERE`, `NOT_SUPPORTED_FOR_CLASS`, `INVALID_FOR_SOURCE`, `ROLE_IN_USE`, `MEMBERSHIP_EDITS_FROZEN`, `USAGE_UNAVAILABLE`, `BAD_RANGE`, `BAD_RESOLUTION`, `BILLING_FORBIDDEN`, `BILLING_ERROR`, `PLACEMENT_UNAVAILABLE`, `REGION_UNAVAILABLE`, `SOURCE_AMBIGUOUS`, `CREATE_BODY_TOO_LARGE`, `NO_ACTIVE_RESERVATION`, `NO_FREE_SLOT`, `RESERVATION_NOT_FOUND`, `NO_MAC_AVAILABLE`, `MAC_DISK_FULL`, `DISK_NOT_READY`, `AUTO_RESERVE_LIMIT_REACHED`, `IDEMPOTENCY_KEY_REUSED`, `INSUFFICIENT_BALANCE`, `CHARGE_FAILED`, `ECR_CREDENTIALS_INVALID`, `ECR_ACCOUNT_MISMATCH`, `ECR_OWNERSHIP_UNVERIFIABLE`, `BUCKET_ROLE_INVALID`, `BUCKET_ROLE_UNVERIFIABLE`, `IMAGE_NOT_FOUND`, `IMAGE_NOT_READY`, `IMAGE_BUILD_FAILED`, `DEFAULT_IMAGE_NOT_CONFIGURED`, `IMAGE_FORMAT_OUTDATED`, `IMAGE_CLASS_MISMATCH`, `IMAGE_NAME_TAKEN`, `IMAGE_NAME_RESERVED`, `IDLE_OUT_OF_RANGE`, `CREATE_TTL_OUT_OF_RANGE`, `SNAPSHOT_NOT_FOUND`, `SNAPSHOT_NOT_READY`, `SNAPSHOT_CLASS_MISMATCH`, `SNAPSHOT_IN_PROGRESS`, `IMPORTED_KEY_ALWAYS_SYNCED`, `KEY_SYNC_NOT_APPLICABLE`, `V0_BRIDGE_UNAVAILABLE`, `V0_SANDBOX_NOT_FOUND`, `V0_SANDBOX_NOT_IMPORTABLE`, `V0_BACKUP_REGISTRY_UNCONFIGURED`, `V0_MIGRATION_DEFAULT_PROJECT_ONLY`, `INVALID_PARENT_REGION`, `INVALID_SANDBOX_CIDR`, `INVALID_PREVIEW_DOMAIN`, `INVALID_TOOLBOX_PROXY_URL`, `REGION_NOT_FOUND`, `REGION_LIMIT_REACHED`, `REGION_NOT_EMPTY`, `REGION_SUBNETS_EXHAUSTED`, `RUNNER_HAS_SANDBOXES`, `NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN`, `BAD_REQUEST`, `PAYMENT_REQUIRED`, `METHOD_NOT_ALLOWED`, `REQUEST_TIMEOUT`, `CONFLICT`, `GONE`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `UNPROCESSABLE_ENTITY`, `TOO_MANY_REQUESTS`, `SERVICE_UNAVAILABLE`, `NOT_IMPLEMENTED`, `BAD_GATEWAY`, `GATEWAY_TIMEOUT`, `INTERNAL_SERVER_ERROR`
 
+## ImageBuild
+
+One build of an image: one run of its Dockerfile on a dedicated builder.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `billable` | boolean \| null | No | Whether the build is charged; null while the build is running. A build that failed because of the platform is not charged. |
+| `cause` | null \| [ImageBuildCause](#imagebuildcause) | No | Who caused the failure; null unless `status` is `failed`. `build_command`, `build_deadline` and `image_too_large` are caused by the image's Dockerfile or size; `platform` is a failure of the platform. |
+| `charge_status` | [ImageBuildChargeStatus](#imagebuildchargestatus) | Yes | Where the build's charge stands. |
+| `cpu` | number (double) | Yes | The builder's reserved CPU, in cores. |
+| `created_at` | string (date-time) | Yes | When the build was recorded. |
+| `duration_seconds` | integer (int64) | Yes | How long the build ran, in seconds; while the build is running, the time elapsed so far. |
+| `ended_at` | string (date-time) \| null | No | When the build's outcome was decided; null while the build is running. |
+| `error` | string \| null | No | Why the build failed; null unless `status` is `failed`. |
+| `id` | string (uuid) | Yes | The build ID. |
+| `image_id` | string | Yes | The ID of the image the build belongs to. |
+| `memory_mib` | integer (int32) | Yes | The builder's reserved memory in MiB. |
+| `region_id` | string | Yes | The region the build ran in. |
+| `started_at` | string (date-time) | Yes | When the builder started. |
+| `status` | [ImageBuildStatus](#imagebuildstatus) | Yes | The build status. |
+| `updated_at` | string (date-time) | Yes | When the build was last updated. |
+
 ## ImageRetention
 
 Type: string: `permanent`, `idle`
@@ -2802,6 +2839,7 @@ An image with its pagination cursor.
 | `format_version` | integer (int32) | Yes | Image format version: `1` for images imported from Daytona v0, `2` for the current format. See `status` for image readiness. |
 | `id` | string | Yes | The image ID. |
 | `imported_from` | [ImportedFrom](#importedfrom) | No | The source platform and resource ID when this image was imported. |
+| `last_build` | null \| [ImageBuild](#imagebuild) | No | The image's newest build, or null for an image that was not built from a Dockerfile, including every platform image. In `GET /images/search` results it is read from the search index, so it can briefly lag a build that just started or ended. |
 | `layer_count` | integer (int32) \| null | No | The number of filesystem layers, or null until the build completes. |
 | `name` | string \| null | No | The image name, or null for an anonymous image. |
 | `origin` | string | Yes | How the image was created. |
@@ -3405,6 +3443,25 @@ Type: string: `oidc`, `workos`
 ## CpuArchitecture
 
 Type: string: `amd64`, `arm64`
+
+## ImageBuildCause
+
+Who caused a failed image build: the Dockerfile's build command, the
+build's time limit, the image size limit, or the platform.
+
+Type: string: `build_command`, `build_deadline`, `image_too_large`, `platform`
+
+## ImageBuildChargeStatus
+
+Where an image build's charge stands.
+
+Type: string: `pending`, `sent`, `dry_run`, `off`, `not_billable`, `failed`, `reversed`
+
+## ImageBuildStatus
+
+The status of an image build.
+
+Type: string: `running`, `succeeded`, `failed`
 
 ## InvitationStatus
 

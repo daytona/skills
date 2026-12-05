@@ -564,7 +564,7 @@ Operations on images act on images that are already registered in a project. The
 
 A named image stays in its project until it is deleted. An image stays in place while anything created from it, or built on its files, still exists in the project.
 
-Use the operations below to find an image by ID or name, or to keep or delete it. Read the logs and status of a build to see whether it failed.
+Use the operations below to find an image by ID or name, or to keep or delete it. Read the builds, logs, and status of an image to see whether a build failed.
 
 ### List images
 
@@ -880,6 +880,27 @@ console.log(image.id, image.status, image.error)
 | --- | --- |
 | `imageId` | Identifies the image.<br />**Required**<br />**Format:** an image ID or name |
 
+### List builds
+
+List builds to see each run of the Dockerfile of an image and how it ended. A build turns a Dockerfile into the layers of an image, so an image built more than once keeps a history of its builds.
+
+The builds of an image come newest first, each with its status, the CPU and memory of its builder, its duration, and whether it was charged. A failed build records whether its build command, time limit, size, or the platform caused it. A platform failure is not charged, and an image not built from a Dockerfile has no builds.
+
+List the builds of an image by its ID or name to find out why a build failed or whether it was charged. A page holds up to 100 builds by default, and the cursor that a page returns reads the next, older page.
+
+**API:**
+
+```bash
+curl 'https://api.daytona.com/images/{imageId}/builds?limit=20' \
+  --header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+| **Field** | **Description** |
+| --- | --- |
+| `limit` | Sets how many builds the page holds.<br />**Default:** `100`<br />**Minimum:** `1`<br />**Maximum:** `200`<br />**Example:** `20` |
+| `cursor` | Continues the list after the last build of a previous page.<br />**Format:** the `next_cursor` of a previous page |
+| `id_only` | Resolves the image only by its ID, without falling back to a name.<br />**Example:** `true` |
+
 ## Permissions
 
 Images are scoped to a project. Three permissions govern access to images, and you can grant each of them to an [organization role](./organizations.md#roles) or to an [API key](./api-keys.md).
@@ -888,6 +909,6 @@ Creating a sandbox from an image requires the permission to create sandboxes, an
 
 | **Permission**      | **Grants**                                        |
 | ------------------- | ------------------------------------------------- |
-| **`read:images`**   | List and get images, and read their build logs    |
+| **`read:images`**   | List and get images, and read their builds and build logs |
 | **`write:images`**  | Build, pull, capture, promote, and convert images |
 | **`delete:images`** | Delete images                                     |

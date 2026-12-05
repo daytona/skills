@@ -244,7 +244,7 @@ Use a captured image or a snapshot to start new sandboxes with Docker data alrea
 
 | **Operation**                 | **Docker data**                                                                                                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Images and snapshots**      | Each sandbox created from a [captured image](./images.md#capture-images) or a [snapshot](./snapshots.md#restore-snapshots) gets its own copy of the source's Docker images, containers, and volumes, and can create new ones. |
+| **Images and snapshots**      | Each sandbox created from a [captured image](./images.md#capture-images) or a [snapshot](./snapshots.md#create-sandboxes-from-snapshots) gets its own copy of the source's Docker images, containers, and volumes, and can create new ones. |
 
 ## Permissions
 

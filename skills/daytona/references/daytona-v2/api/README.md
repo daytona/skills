@@ -53,6 +53,7 @@ Authentication uses Bearer tokens; each operation's security declaration names t
 | `PATCH` | `/images/{id}` | [Update an image](./images.md#update-an-image) | [images](./images.md) |
 | `DELETE` | `/images/{id}` | [Delete an image](./images.md#delete-an-image) | [images](./images.md) |
 | `GET` | `/images/{id}/build-logs-url` | [Get an image's build logs URL](./images.md#get-an-images-build-logs-url) | [images](./images.md) |
+| `GET` | `/images/{id}/builds` | [List an image's builds](./images.md#list-an-images-builds) | [images](./images.md) |
 | `POST` | `/images/{id}/convert` | [Change an image format](./images.md#change-an-image-format) | [images](./images.md) |
 | `POST` | `/sandboxes/{sandbox_id}/images` | [Create an image from a sandbox](./images.md#create-an-image-from-a-sandbox) | [images](./images.md) |
 | `GET` | `/migration/v0/sandboxes` | [List Daytona v0 sandboxes](./migration.md#list-daytona-v0-sandboxes) | [migration](./migration.md) |

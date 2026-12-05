@@ -222,7 +222,10 @@ BuildTimeout has its own readiness budget; it never consumes the sandbox's
 Wait budget. A failed build returns ImageBuildFailedError, including its image
 ID; an exhausted build budget returns ImageBuildTimeoutError, which names
 the still-building image and matches ErrRequestTimeout. Neither creates a
-sandbox. Caller context cancellation applies to both stages.
+sandbox. A suspended organization (ErrOrgSuspended) or a project at its
+monthly budget (ErrProjectBudgetExceeded) refuses a new Dockerfile build; a
+bare registry builder is an import, not refused there, and only the sandbox
+create can refuse it. Caller context cancellation applies to both stages.
 
 After image readiness, errors and returned handles behave exactly as Create:
 an accepted create returns its last observed handle even when its wait fails.
@@ -506,7 +509,9 @@ func (c *Client) ProjectBudget(ctx context.Context) (*ProjectBudget, error)
 ProjectBudget returns the API key project's monthly budget.
 The key needs read:spending. An unset budget has nil MonthlyLimitCents and
 zero PeriodStartDate. Malformed responses return ErrBadRequest.
-While over budget, sandbox creation/start can return ErrProjectBudgetExceeded.
+While over budget, creating, starting, resuming, restarting or forking a
+sandbox, reserving or renewing a Mac, and starting a Dockerfile image build
+can return ErrProjectBudgetExceeded.
 
 **Example**:
 

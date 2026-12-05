@@ -168,6 +168,8 @@ Creates a Linux sandbox when Linux sandboxes are available to the organization.
 
 `GET /sandboxes/batch-wait`
 
+Timestamps may briefly trail `status` after a status change.
+
 **Auth:** `api_key` (`read:sandboxes`), `platform_token` (`read:sandboxes`)
 
 ### Parameters
@@ -343,6 +345,8 @@ Searches the project's sandboxes using the supplied filters. Results may be brie
 ## Get a sandbox
 
 `GET /sandboxes/{sandbox_id}`
+
+Timestamps may briefly trail `status` after a status change.
 
 **Auth:** `api_key` (`read:sandboxes`), `platform_token` (`read:sandboxes`)
 

@@ -59,6 +59,10 @@ func (s *Images) Build(ctx context.Context, builder *ImageBuilder, opts *BuildIm
 Build submits a declarative builder and returns its initial observation,
 without waiting for readiness. Use ImageFromDockerfile for Dockerfile text.
 Invalid options and builder inputs return ErrBadRequest before submission.
+A submission that would start a new Dockerfile build returns ErrOrgSuspended
+for a suspended organization and ErrProjectBudgetExceeded for a project at
+its monthly budget. A bare registry builder (NewImageBuilder with no further
+steps) is an import, which starts no build and is not refused.
 
 #### Images.BuildAndWait
 
@@ -69,7 +73,10 @@ func (s *Images) BuildAndWait(ctx context.Context, builder *ImageBuilder, opts *
 BuildAndWait builds an image and waits until ready, raising
 ImageBuildFailedError with the image ID and recorded error on failure.
 An exhausted Timeout returns ImageBuildTimeoutError with the image ID (the
-build keeps running); it matches ErrRequestTimeout.
+build keeps running); it matches ErrRequestTimeout. A suspended organization
+(ErrOrgSuspended) or a project at its monthly budget (ErrProjectBudgetExceeded)
+refuses a new Dockerfile build; a bare registry builder is an import and is
+not refused.
 Its readiness timeout starts after Build, so context upload keeps its own
 bounds. A subsequent sandbox create should use image.ID and the same region.
 
@@ -124,6 +131,8 @@ It honors Dockerfile-specific ignore rules, otherwise .dockerignore, and
 refuses contexts over 1 GiB. All sizes upload directly to storage, using the
 server's multipart layout for large archives, without a 64 MiB API-body cap.
 The result is an initial observation; wait using Get or BuildAndWait.
+A suspended organization or a project at its monthly budget refuses a new
+Dockerfile build, as in Build.
 
 **Example**:
 

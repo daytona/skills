@@ -401,11 +401,11 @@ sandbox = daytona.v2.create_macos(
 
 ## Hardware
 
-Hardware is the physical servers, processors, and accelerators that run virtual machines. A macOS sandbox gets a share of one Mac, and the model of that Mac sets the hardware the sandbox can use.
+Hardware is the physical servers, processors, and accelerators that run sandboxes. Each sandbox gets a share of one host, and the processor of that host decides which compiled programs run natively in the sandbox.
 
 ### Mac models
 
-Mac models are the types of Mac, defined by their chip, memory, and disk. A model decides how much hardware one reservation holds and what it costs.
+Mac models are the types of Mac, defined by their chip, memory, and disk. A model decides how much hardware a Mac offers to the sandboxes that run on it.
 
 The Mac model of a macOS sandbox is the model of the reservation it runs on, fixed when the reservation is bought. The model sets the hardware of the reservation, and the [resources](#resources) of each sandbox set its share of that hardware.
 

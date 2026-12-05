@@ -57,12 +57,11 @@ Create an ephemeral sandbox for work that ends with the sandbox, such as one tas
 import { Daytona } from '@daytona/sdk'
 
 const daytona = new Daytona()
-const sandbox = await daytona.v2.create({ persistent: false, name: 'agent-task' })
+const sandbox = await daytona.v2.create({ persistent: false })
 ```
 
 | **Parameter** | **Description** |
 | --- | --- |
-| `name` | Sets the display name.<br />**Default:** a generated name, sandbox- followed by 8 hexadecimal characters<br />**Format:** 1 to 128 letters, digits, periods, underscores, and hyphens, not starting with a period or a reserved prefix: sbx_, vol_, fn_, img_, snap_, snap-, build-, refs, by-digest, prj-, or glb-<br />**Example:** `'agent-task'` |
 | `persistent` | Keeps the disk across stop and start, and the memory across pause and resume on the sandbox types that pause.<br />**Default:** `false`<br />**Rules:** set at creation and cannot change; stop, start, pause, resume, and fork need a persistent sandbox |
 
 ## Persistent sandboxes
@@ -77,12 +76,11 @@ Create a sandbox as persistent when its work spans sessions, such as an agent wo
 import { Daytona } from '@daytona/sdk'
 
 const daytona = new Daytona()
-const sandbox = await daytona.v2.create({ persistent: true, name: 'agent-workspace' })
+const sandbox = await daytona.v2.create({ persistent: true })
 ```
 
 | **Parameter** | **Description** |
 | --- | --- |
-| `name` | Sets the display name.<br />**Default:** a generated name, sandbox- followed by 8 hexadecimal characters<br />**Format:** 1 to 128 letters, digits, periods, underscores, and hyphens, not starting with a period or a reserved prefix: sbx_, vol_, fn_, img_, snap_, snap-, build-, refs, by-digest, prj-, or glb-<br />**Example:** `'agent-workspace'` |
 | `persistent` | Keeps the disk across stop and start, and the memory across pause and resume on the sandbox types that pause.<br />**Default:** `false`<br />**Rules:** set at creation and cannot change; stop, start, pause, resume, and fork need a persistent sandbox |
 
 ## Filesystem persistence
