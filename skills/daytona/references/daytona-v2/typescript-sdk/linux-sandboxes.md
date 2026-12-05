@@ -103,11 +103,11 @@ const sandbox = await daytona.v2.create()
 
 ## Hardware
 
-Hardware is the physical servers, processors, and accelerators that run virtual machines. A Linux sandbox gets a share of one host, and the processor of that host decides which compiled programs the sandbox can run.
+Hardware is the physical servers, processors, and accelerators that run sandboxes. Each sandbox gets a share of one host, and the processor of that host decides which compiled programs run natively in the sandbox.
 
 ### CPU architectures
 
-CPU architectures are the instruction sets that processors run, and a program compiled for one architecture does not run on another.
+CPU architectures are the instruction sets that processors run, and a program compiled for one architecture does not run natively in a sandbox of another, only through slower emulation. A sandbox has the architecture of the processor of its host.
 
 The CPU architecture of a Linux sandbox decides which compiled programs can run inside it, and a program built for the other architecture does not run. It is set when the sandbox is created, and a sandbox created without one takes the architecture of its region.
 
@@ -131,7 +131,7 @@ const sandbox = await daytona.v2.create({ cpuArch: 'arm64' })
 
 ### CPU types
 
-CPU types are the processor models that hosts are built with. Models of the same architecture run the same programs but differ in speed and in the instructions they support.
+CPU types are the processor models that the hosts of sandboxes are built with. Models of the same architecture run the same base instructions but differ in speed and in optional instructions, which some programs need.
 
 A CPU type is a processor model that a Linux sandbox can request when it is created. Each type belongs to one architecture, so requesting a CPU type also sets the sandbox's architecture. The compute price follows the type the create requests, not the type the sandbox runs on, and a sandbox created without one pays the lowest [price tier](../platform/billing.md#sandbox-billing).
 

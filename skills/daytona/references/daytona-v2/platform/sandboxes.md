@@ -22,13 +22,13 @@ Use sandboxes to run code written by an agent, or to spin up thousands of identi
 
 - [Create sandboxes](#create-sandboxes)
 - [Hardware](#hardware)
+- [Software](#software)
 - [Resources](#resources)
 - [Regions](#regions)
 - [Network](#network)
 - [Toolbox](#toolbox)
 - [Lifecycle](#lifecycle)
 - [Persistence](#persistence)
-- [Snapshots](#snapshots)
 
 ## Create sandboxes
 
@@ -57,11 +57,11 @@ Daytona provides methods to create sandboxes from the dashboard or programmatica
 
 ## Hardware
 
-Hardware is the physical servers, processors, and accelerators that run virtual machines. Each virtual machine gets a share of one host, and the processor of that host decides which compiled programs the virtual machine can run.
+Hardware is the physical servers, processors, and accelerators that run sandboxes. Each sandbox gets a share of one host, and the processor of that host decides which compiled programs run natively in the sandbox.
 
 ### Virtualization
 
-Server processors include instructions for running virtual machines directly on the hardware. A virtual machine monitor uses these instructions to create a guest with its own virtual processors, memory, and devices. The processor rejects any access from a guest to host memory or to another guest's memory.
+Server processors include instructions for running sandboxes as virtual machines directly on the hardware. A virtual machine monitor uses these instructions to create each sandbox as a guest with its own virtual processors, memory, and devices. The monitor maps the memory of each guest and the processor enforces that map, so a sandbox cannot reach host memory or another sandbox.
 
 | **Sandbox**                               | **Host**               | **Runtime**                              |
 | ----------------------------------------- | ---------------------- | ---------------------------------------- |
@@ -80,16 +80,16 @@ Server processors include instructions for running virtual machines directly on 
 
 ### CPU architectures
 
-CPU architectures are the instruction sets that processors run, and a program compiled for one architecture does not run on another.
+CPU architectures are the instruction sets that processors run, and a program compiled for one architecture does not run natively in a sandbox of another, only through slower emulation. A sandbox has the architecture of the processor of its host.
 
-| **CPU architecture**  | **Sandbox**                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| **amd64 (x86-64)**    | [Linux](../python-sdk/linux-sandboxes.md#cpu-architectures)                                                  |
-| **arm64 (AArch64)**   | [Linux](../python-sdk/linux-sandboxes.md#cpu-architectures), [macOS](../python-sdk/macos-sandboxes.md) on Apple silicon |
+| **CPU architecture** | **Instruction set** |
+| -------------------- | ------------------- |
+| **amd64**            | x86-64              |
+| **arm64**            | AArch64             |
 
 ### CPU types
 
-[CPU types](../python-sdk/linux-sandboxes.md#cpu-types) are the processor models that hosts are built with. Models of the same architecture run the same programs but differ in speed and in the instructions they support.
+[CPU types](../python-sdk/linux-sandboxes.md#cpu-types) are the processor models that the hosts of sandboxes are built with. Models of the same architecture run the same base instructions but differ in speed and in optional instructions, which some programs need.
 
 | **CPU type**              | **CPU architecture** |
 | ------------------------- | -------------------- |
@@ -107,7 +107,7 @@ CPU architectures are the instruction sets that processors run, and a program co
 
 ### Capacity
 
-Capacity is the hardware that is kept ready to run virtual machines, sold in tiers that differ in price and in whether a virtual machine keeps its hardware until it is deleted. Linux and Windows sandboxes run on on-demand capacity unless they are created as preemptible, and GPU sandboxes always do. macOS sandboxes run on a Mac that one organization reserves for 24 hours.
+Capacity is the hardware that is kept ready to run sandboxes, sold in tiers that differ in price and in whether a sandbox keeps its hardware until it is deleted.
 
 | **Capacity**                                         | [**Linux**](../python-sdk/preemption.md#spot-sandboxes) | [**Windows**](./windows-sandboxes.md) | [**macOS**](../python-sdk/macos-sandboxes.md#reserve-a-mac) | [**GPU**](./gpu-sandboxes.md) |
 | ---------------------------------------------------- | --------- | ----------- | --------- | ------- |
@@ -117,7 +117,7 @@ Capacity is the hardware that is kept ready to run virtual machines, sold in tie
 
 ### GPU models
 
-[GPU sandboxes](./gpu-sandboxes.md) have one or more dedicated NVIDIA or AMD GPUs attached for GPU acceleration, model inference, training, fine-tuning, and reinforcement learning.
+[GPU models](./gpu-sandboxes.md) are the types of GPU, defined by their chip and memory. A model decides how fast a sandbox runs GPU work, such as training and inference, and how large a model fits in its memory.
 
 | **Vendor**  | **GPU models**                                                                                     |
 | ----------- | -------------------------------------------------------------------------------------------------- |
@@ -126,7 +126,7 @@ Capacity is the hardware that is kept ready to run virtual machines, sold in tie
 
 ### Mac models
 
-[Mac models](../python-sdk/macos-sandboxes.md#mac-models) are the types of Mac, defined by their chip, memory, and disk. A model decides how much hardware one reservation holds and what it costs.
+[Mac models](../python-sdk/macos-sandboxes.md#mac-models) are the types of Mac, defined by their chip, memory, and disk. A model decides how much hardware a Mac offers to the sandboxes that run on it.
 
 | **Model**        | **CPU cores** | **Memory** | **Disk**   |
 | ---------------- | --------- | ---------- | ---------- |
@@ -134,6 +134,42 @@ Capacity is the hardware that is kept ready to run virtual machines, sold in tie
 | **Apple M4 Pro** | 12        | 24 GiB     | 276 GiB    |
 | **Apple M4 Pro** | 12        | 48 GiB     | 236 GiB    |
 | **Apple M5 Pro** | 15        | 24 GiB     | 287 GiB    |
+
+## Software
+
+Software is the programs that run in a sandbox, from the operating system that manages it to the tools and applications on top. A sandbox has its own software, apart from the software of its host.
+
+### Operating systems
+
+Operating systems are the software that manages the processor, memory, files, and devices of a sandbox, and provides the services that programs run on. A sandbox has its own operating system, called the guest, apart from the operating system of its host.
+
+| **Sandbox**                            | **Operating system** |
+| -------------------------------------- | -------------------- |
+| [**Linux**](../python-sdk/linux-sandboxes.md)     | Linux                |
+| [**Windows**](./windows-sandboxes.md) | Windows Server 2022  |
+| [**macOS**](../python-sdk/macos-sandboxes.md)     | macOS                |
+| [**GPU**](./gpu-sandboxes.md)         | Linux                |
+
+### Base images
+
+[Base images](../python-sdk/images.md#linux-base-image) are general-purpose images that combine an operating system with the language runtimes and command-line tools that programs call most often. One shared base gives every sandbox started from it the same tools.
+
+| **Base image**                             | **Contents**                                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| [**Linux**](../python-sdk/images.md#linux-base-image) | Debian 13, Python 3.12, curl, jq, ripgrep, tmux, and other command-line tools |
+| [**Windows**](../python-sdk/images.md#windows-images) | Windows Server 2022                                                           |
+| [**macOS**](../python-sdk/images.md#macos-images)     | macOS 26.6.2, Xcode 26.6, Homebrew, and Python 3.14                           |
+
+### Desktop
+
+A desktop is the graphical interface of an operating system, operated with a mouse and keyboard. Remote desktop protocols, such as VNC, show the desktop of a sandbox on another screen and pass input back to it.
+
+| **Sandbox**                            | **Desktop**             |
+| -------------------------------------- | ----------------------- |
+| [**Linux**](../python-sdk/linux-sandboxes.md)     | [VNC](../python-sdk/vnc-access.md) |
+| [**Windows**](./windows-sandboxes.md) | Remote desktop (RDP)    |
+| [**macOS**](../python-sdk/macos-sandboxes.md)     | VNC                     |
+| [**GPU**](./gpu-sandboxes.md)         |                         |
 
 ## Resources
 
@@ -228,13 +264,3 @@ A [sandbox lifecycle](../python-sdk/lifecycle.md) is the set of states that a sa
 | [**Persistent**](../python-sdk/persistence.md#persistent-sandboxes) | ✓ | ✓ | ✓ | ✗ |
 | **Filesystem persistence** | ✓ | ✓ | ✓ | ✗ |
 | **Memory persistence** | ✓ | ✗ | ✓ | ✗ |
-
-## Snapshots
-
-[Snapshots](../python-sdk/snapshots.md) are saved copies of a sandbox at one point in time. A new sandbox starts from a snapshot instead of a clean install, so the setup that many sandboxes share runs only once.
-
-| **Snapshots** | [**Linux**](../python-sdk/linux-sandboxes.md) | [**Windows**](./windows-sandboxes.md) | [**macOS**](../python-sdk/macos-sandboxes.md) | [**GPU**](./gpu-sandboxes.md) |
-| --- | --- | --- | --- | --- |
-| [**Image capture**](../python-sdk/images.md#capture-images) | ✓ | ✓ | ✓ | ✗ |
-| [**Full snapshot**](../python-sdk/snapshots.md#full-snapshot) | ✓ | ✗ | ✗ | ✗ |
-| [**Checkpoint**](../python-sdk/snapshots.md#checkpoint) | ✗ | ✗ | ✗ | ✓ |

@@ -75,7 +75,7 @@ func main() {
 	defer client.Close()
 
 	persistent := false
-	sandbox, err := client.Create(ctx, "", &daytona.CreateOptions{Name: "agent-task", Persistent: &persistent})
+	sandbox, err := client.Create(ctx, "", &daytona.CreateOptions{Persistent: &persistent})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -85,7 +85,6 @@ func main() {
 
 | **Parameter** | **Description** |
 | --- | --- |
-| `Name` | Sets the display name.<br />**Default:** a generated name, sandbox- followed by 8 hexadecimal characters<br />**Format:** 1 to 128 letters, digits, periods, underscores, and hyphens, not starting with a period or a reserved prefix: sbx_, vol_, fn_, img_, snap_, snap-, build-, refs, by-digest, prj-, or glb-<br />**Example:** `"agent-task"` |
 | `Persistent` | Keeps the disk across stop and start, and the memory across pause and resume on the sandbox types that pause.<br />**Default:** `false`<br />**Format:** a pointer to a bool<br />**Rules:** set at creation and cannot change; stop, start, pause, resume, and fork need a persistent sandbox |
 
 ## Persistent sandboxes
@@ -118,7 +117,7 @@ func main() {
 	defer client.Close()
 
 	persistent := true
-	sandbox, err := client.Create(ctx, "", &daytona.CreateOptions{Name: "agent-workspace", Persistent: &persistent})
+	sandbox, err := client.Create(ctx, "", &daytona.CreateOptions{Persistent: &persistent})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -128,7 +127,6 @@ func main() {
 
 | **Parameter** | **Description** |
 | --- | --- |
-| `Name` | Sets the display name.<br />**Default:** a generated name, sandbox- followed by 8 hexadecimal characters<br />**Format:** 1 to 128 letters, digits, periods, underscores, and hyphens, not starting with a period or a reserved prefix: sbx_, vol_, fn_, img_, snap_, snap-, build-, refs, by-digest, prj-, or glb-<br />**Example:** `"agent-workspace"` |
 | `Persistent` | Keeps the disk across stop and start, and the memory across pause and resume on the sandbox types that pause.<br />**Default:** `false`<br />**Format:** a pointer to a bool<br />**Rules:** set at creation and cannot change; stop, start, pause, resume, and fork need a persistent sandbox |
 
 ## Filesystem persistence

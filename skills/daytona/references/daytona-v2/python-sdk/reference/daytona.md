@@ -430,7 +430,10 @@ build (image status `failed` or `error`) raises
 `build_timeout` raises `ImageBuildTimeoutError` (a
 `RequestTimeoutError`); both carry the image's `image_id`, and
 in both cases no sandbox exists (the timed-out build keeps running).
-Then the sandbox is created exactly as by `create` with the same
+A suspended organization (`OrgSuspendedError`) or a project at
+its monthly budget (`ProjectBudgetExceededError`) refuses a new
+Dockerfile build; a bare registry builder is an import, not refused
+there, and only the sandbox create can refuse it. Then the sandbox is created exactly as by `create` with the same
 keywords — `wait_seconds` is the create's
 own wait, and the create never raises because of how that wait ended.
 
@@ -651,8 +654,9 @@ Return the monthly spend budget of the API key's project.
 An unset budget is returned with nullable limit and period fields. The key needs the
 `read:spending` permission. Spend is calculated at list price, before
 credits, and lags usage by several minutes. While the project is over
-its budget, creating or starting a sandbox in it raises
-`ProjectBudgetExceededError`.
+its budget, creating, starting, resuming, restarting or forking a
+sandbox in it, reserving or renewing a Mac, or starting a Dockerfile
+image build raises `ProjectBudgetExceededError`.
 
 #### DaytonaV2Client.iter
 
@@ -1144,7 +1148,10 @@ build (image status `failed` or `error`) raises
 `build_timeout` raises `ImageBuildTimeoutError` (a
 `RequestTimeoutError`); both carry the image's `image_id`, and
 in both cases no sandbox exists (the timed-out build keeps running).
-Then the sandbox is created exactly as by `create` with the same
+A suspended organization (`OrgSuspendedError`) or a project at
+its monthly budget (`ProjectBudgetExceededError`) refuses a new
+Dockerfile build; a bare registry builder is an import, not refused
+there, and only the sandbox create can refuse it. Then the sandbox is created exactly as by `create` with the same
 keywords — `wait_seconds` is the create's
 own wait, and the create never raises because of how that wait ended.
 
@@ -1250,8 +1257,9 @@ Return the monthly spend budget of the API key's project.
 An unset budget is returned with nullable limit and period fields. The key needs the
 `read:spending` permission. Spend is calculated at list price, before
 credits, and lags usage by several minutes. While the project is over
-its budget, creating or starting a sandbox in it raises
-`ProjectBudgetExceededError`.
+its budget, creating, starting, resuming, restarting or forking a
+sandbox in it, reserving or renewing a Mac, or starting a Dockerfile
+image build raises `ProjectBudgetExceededError`.
 
 #### AsyncDaytonaV2Client.get\_limits
 

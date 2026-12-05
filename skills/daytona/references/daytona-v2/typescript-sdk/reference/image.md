@@ -321,6 +321,11 @@ Submit a builder without waiting for the image to become ready.
 Local files are archived and uploaded first, with the same timeouts as
 `buildFromContext`. With local files, `name` and `idleExpirySeconds` cannot
 be combined: idle expiry applies only to anonymous images.
+A submission that would start a new Dockerfile build throws
+`OrgSuspendedError` for a suspended organization and
+`ProjectBudgetExceededError` for a project at its monthly budget.
+A bare registry builder (`ImageBuilder.fromRegistry(...)` with no further
+steps) is an import, which starts no build and is not refused.
 
 **Parameters**:
 
@@ -350,7 +355,9 @@ uploaded is reused without uploading it again. `name` and
 `idleExpirySeconds` cannot be combined: idle expiry applies only to
 anonymous images. `timeoutSeconds` bounds the build request after the
 upload (see `BuildFromContextOptions`). Resolves once the build is
-submitted; wait with `get(id, { wait: 'ready' })`.
+submitted; wait with `get(id, { wait: 'ready' })`. A suspended
+organization or a project at its monthly budget refuses a new Dockerfile
+build, as in `build`.
 
 **Parameters**:
 
