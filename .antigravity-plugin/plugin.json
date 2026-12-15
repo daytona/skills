@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "daytona",
+  "displayName": "Daytona",
+  "version": "1.1.0",
+  "description": "Run code in isolated Daytona cloud sandboxes from Antigravity. Includes the hosted Daytona MCP server for sandbox lifecycle, commands, processes, files, and preview links, and a skill for building with the Daytona SDKs, CLI, and API.",
+  "author": {
+    "name": "Daytona",
+    "url": "https://www.daytona.com"
+  },
+  "logo": "assets/logo.svg",
+  "homepage": "https://www.daytona.com/docs/mcp",
+  "repository": "https://github.com/daytona/skills",
+  "license": "Apache-2.0",
+  "keywords": ["daytona", "sandbox", "sandboxes", "cloud-sandbox", "code-execution", "mcp", "skill", "sdk"],
+  "suggestedPrompts": [
+    "Create a Daytona sandbox, clone this repository into it, and run the test suite",
+    "Start this web app in a Daytona sandbox and give me a preview link",
+    "List my running Daytona sandboxes and delete the ones I no longer need"
+  ]
+}

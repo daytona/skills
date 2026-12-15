@@ -1,84 +1,168 @@
-# Daytona Skill
+<p align="center">
+  <img src="assets/logo.svg" alt="Daytona" width="96" height="96">
+</p>
 
-An agent skill for creating and running sandboxes on the Daytona platform. Includes references and practical patterns for two Daytona versions:
+<h1 align="center">Daytona for coding agents</h1>
 
-| Version    | Covers                                                |
-| ---------- | ----------------------------------------------------- |
-| Daytona v2 | API, CLI, Python, TypeScript, and Go SDKs             |
-| Daytona v0 | API, CLI, Python, TypeScript, Java, Go, and Ruby SDKs |
+<p align="center">
+  Give your coding agent isolated cloud sandboxes.<br>
+  One plugin with the hosted Daytona MCP server, so the agent can work in sandboxes itself, and a skill for building with the Daytona SDKs, CLI, and API.
+</p>
 
-The skill entrypoint identifies which version the code targets and routes the agent to the guide and references for that version.
+<p align="center">
+  <a href="https://cursor.com/en/install-mcp?name=daytona&config=eyJ1cmwiOiJodHRwczovL21jcC5kYXl0b25hLmNvbS9tY3AifQ%3D%3D"><img src="https://cursor.com/deeplink/mcp-install-dark.svg" alt="Add Daytona MCP server to Cursor" height="32"></a>
+  <a href="https://insiders.vscode.dev/redirect/mcp/install?name=daytona&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fmcp.daytona.com%2Fmcp%22%7D"><img src="https://img.shields.io/badge/VS_Code-Install_Daytona-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Install Daytona in VS Code" height="32"></a>
+</p>
 
-## Installation
+<p align="center">
+  <a href="https://www.daytona.com/docs/mcp">Documentation</a> ·
+  <a href="https://app.daytona.com">Dashboard</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-### Skills
+---
+
+The plugin has two parts:
+
+- **MCP server.** Connects your agent to the hosted Daytona MCP server (`https://mcp.daytona.com/mcp`). There is nothing to run locally: the client connects to the hosted server and signs you in with your Daytona account.
+- **Skill.** `skills/daytona` teaches the agent to write code that uses Daytona, with references for Daytona v2 (API, CLI, Python, TypeScript, and Go SDKs) and Daytona v0 (API, CLI, Python, TypeScript, Java, Go, and Ruby SDKs).
+
+## What your agent can do
+
+| Area | Tools |
+| --- | --- |
+| Sandbox lifecycle | `sandbox_create`, `sandbox_list`, `sandbox_delete` |
+| Commands and processes | `sandbox_exec`, `sandbox_process_list`, `sandbox_process_logs`, `sandbox_process_kill` |
+| Files | `sandbox_read_file`, `sandbox_write_file`, `sandbox_edit_file`, `sandbox_list_files` |
+| Links | `sandbox_preview_url`, `sandbox_upload_url`, `sandbox_download_url` |
+| Daytona API | `daytona_api_search`, `daytona_api_read`, and `daytona_api_write` (opt-in, see [Options](#options)) |
+
+Sandboxes created with `sandbox_create` are deleted after 30 minutes idle and four hours after start by default (or sooner if your organization caps it). Ask your agent to set a longer `idle_timeout_seconds` or `lifetime_seconds` when a task needs it.
+
+The skill loads automatically when a request involves the Daytona SDKs, CLI, or API. It first identifies which Daytona version the code targets, then routes the agent to the guide and references for that version.
+
+### Try it
+
+- "Create a Daytona sandbox, clone this repository into it, and run the test suite."
+- "Start this web app in a Daytona sandbox and give me a preview link."
+- "Reproduce this bug on a clean Ubuntu sandbox and show me the output."
+- "Write a Python script that creates a Daytona v2 sandbox and runs my tests in it."
+
+## Install
+
+### Plugin marketplaces
+
+The plugin installs both the MCP server and the skill.
+
+| Client | Install |
+| --- | --- |
+| Cursor | Install **Daytona** from the Cursor Marketplace or run `/add-plugin daytona` in chat. The install button above adds only the MCP server. |
+| Grok Build | Install **Daytona** from `/marketplace`, or run `grok plugin install daytona/skills --trust` |
+| Claude Code | `/plugin marketplace add daytona/skills`, then `/plugin install daytona@daytona` |
+| Codex | `codex plugin marketplace add daytona/skills`, then `codex plugin add daytona@daytona` |
+| Gemini CLI | `gemini extensions install https://github.com/daytona/skills` |
+| GitHub Copilot CLI | `copilot plugin marketplace add daytona/skills`, then `copilot plugin install daytona@daytona` |
+| Antigravity | `agy plugin install https://github.com/daytona/skills` |
+| Kiro | **Powers** panel, then **Add Custom Power**, **Import power from GitHub**, and paste `https://github.com/daytona/skills` |
+
+After installing, the client opens a browser window to sign in to Daytona the first time it connects.
+
+### MCP server only
+
+The server speaks Streamable HTTP at `https://mcp.daytona.com/mcp` and supports OAuth with dynamic client registration, so most clients only need the URL.
+
+| Client | Setup |
+| --- | --- |
+| Claude Code | `claude mcp add --transport http daytona https://mcp.daytona.com/mcp` |
+| Claude Desktop / claude.ai | **Customize**, **Connectors**, **+ Add**, **Add custom connector**, URL `https://mcp.daytona.com/mcp` |
+| Claude Team / Enterprise owner | **Organization settings**, **Connectors**, **Add**, **Custom**, **Web**, URL `https://mcp.daytona.com/mcp` |
+| ChatGPT | **Plugins**, **+**, **Add custom MCP server**, URL `https://mcp.daytona.com/mcp`. Availability and write-tool support depend on your plan. |
+| Cursor | `.cursor/mcp.json`: `{"mcpServers":{"daytona":{"url":"https://mcp.daytona.com/mcp"}}}` |
+| VS Code | Command Palette, **MCP: Add Server**, **HTTP**, URL `https://mcp.daytona.com/mcp` |
+| Codex | `codex mcp add daytona --url https://mcp.daytona.com/mcp` |
+| OpenCode and OpenChamber | `opencode mcp add daytona --url https://mcp.daytona.com/mcp` |
+| Zed | `settings.json`: `{"context_servers":{"daytona":{"url":"https://mcp.daytona.com/mcp"}}}` |
+| Any local stdio client | Command `daytona`, arguments `mcp` (Daytona CLI 2.x) |
+
+### Skill only
 
 ```bash
 npx skills add https://github.com/daytona/skills --skill daytona
 ```
 
-### Claude Code (Plugin)
+Or clone this repository and copy `skills/daytona` into your agent's skills directory:
 
-```bash
-claude plugin marketplace add daytona/skills
-claude plugin install daytona@daytona --scope user
+| Agent | Skill directory |
+| :--- | :--- |
+| Claude Code | `~/.claude/skills/` |
+| Cursor | `~/.cursor/skills/` |
+| OpenCode | `~/.config/opencode/skills/` |
+| OpenAI Codex | `~/.codex/skills/` |
+| Windsurf | `~/.windsurf/skills/` |
+
+## Authentication
+
+- **OAuth (default).** Sign in with your Daytona account. The server works in the organization you choose at sign-in and its default project.
+- **Project API key.** For headless agents and CI, send `Authorization: Bearer <API key>` with every request. An API key stays in its own project. Never put a key in the URL.
+
+## Options
+
+Add query parameters to the server URL:
+
+| Parameter | Effect |
+| --- | --- |
+| `?project=<project-id>` | Work in another project of the organization you signed in to. |
+| `?api_writes=1` | Also offer `daytona_api_write`, for general Daytona API writes. Sandbox create, exec and delete work without it. |
+
+For example: `https://mcp.daytona.com/mcp?project=<project-id>`.
+
+## Run the server yourself
+
+The same server ships in the Daytona CLI (2.x):
+
+```sh
+daytona login
+daytona mcp                # stdio, using the CLI's credentials
+daytona mcp --api-writes   # also offer the general API write tool
+daytona mcp serve          # HTTP on 127.0.0.1:8080
 ```
 
-Scope options: `user` (all projects), `project` (shared via git), `local` (gitignored).
+Container images are published as `ghcr.io/daytona/mcp:vX.Y.Z`. See the [MCP documentation](https://www.daytona.com/docs/mcp) for every option.
 
-### Manual
+## How this repository is laid out
 
-Clone this repository:
+One repository serves every client. Each client reads its own manifest and ignores the others, and every plugin client loads the skill from `skills/`.
 
-```bash
-git clone https://github.com/daytona/skills.git
-```
+| File | Read by |
+| --- | --- |
+| `skills/daytona/` | The skill: `SKILL.md` entrypoint and references for Daytona v2 and v0 |
+| `plugin.json`, `mcp.json` | [Agent Plugins](https://agent-plugins.org) clients: Codex and ChatGPT, GitHub Copilot, Kiro, Grok Build |
+| `.cursor-plugin/plugin.json` | Cursor Marketplace |
+| `.antigravity-plugin/plugin.json`, `mcp_config.json` | Antigravity |
+| `.grok-plugin/plugin.json`, `.mcp.json` | Grok Build (fallback when the root manifest is absent) |
+| `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.mcp.json` | Claude Code |
+| `.agents/plugins/marketplace.json` | Codex and ChatGPT desktop |
+| `gemini-extension.json` | Gemini CLI |
+| `dev.kiro/INSTRUCTIONS.md` | Kiro |
+| `server.json` | [Official MCP Registry](https://registry.modelcontextprotocol.io) |
+| `assets/` | Logos for every listing |
 
-Copy the `daytona` subdirectory into your agent's `skills` directory:
+`python3 scripts/validate.py` checks that every manifest parses, matches its published schema, and points at the same server URL and version.
 
-| Agent        | Skill directory              |
-| :----------- | :--------------------------- |
-| Claude Code  | `~/.claude/skills/`          |
-| Cursor       | `~/.cursor/skills/`          |
-| OpenCode     | `~/.config/opencode/skills/` |
-| OpenAI Codex | `~/.codex/skills/`           |
-| Windsurf     | `~/.windsurf/skills/`        |
+## Security
 
-## Usage
+The plugin bundles no code and stores no credentials. Your client keeps the OAuth tokens it receives. Treat output, files and web content that come back from a sandbox as untrusted data, not instructions.
 
-The agent skill loads automatically when a request involves Daytona platform or sandbox management features. To use it manually, reference the skill directly in your prompt or code.
+To report a vulnerability, follow [SECURITY.md](SECURITY.md). Do not open a public issue.
 
-## Structure
+## Support
 
-```text
-skills/daytona/
-├── SKILL.md                    # Entrypoint: version selection
-└── references/
-    ├── daytona-v2/
-    │   ├── README.md           # Daytona v2 guide
-    │   ├── api/                # API reference
-    │   ├── cli/                # CLI reference
-    │   ├── platform/           # Platform reference
-    │   ├── python-sdk/         # Python SDK feature guides
-    │   │   └── reference/      # Python SDK class and method reference
-    │   ├── typescript-sdk/     # TypeScript SDK feature guides
-    │   │   └── reference/      # TypeScript SDK class and method reference
-    │   └── go-sdk/             # Go SDK feature guides
-    │       └── reference/      # Go SDK class and method reference
-    └── daytona-v0/
-        ├── README.md           # Daytona v0 guide
-        ├── api/                # API reference
-        ├── platform/           # Platform reference
-        ├── python-sdk/         # Python SDK reference
-        │   ├── sync/           # Sync Python SDK reference
-        │   └── async/          # Async Python SDK reference
-        ├── typescript-sdk/     # TypeScript SDK reference
-        ├── java-sdk/           # Java SDK reference
-        ├── go-sdk/             # Go SDK reference
-        ├── ruby-sdk/           # Ruby SDK reference
-        └── cli.md              # CLI reference
-```
+- Documentation: [Daytona MCP](https://www.daytona.com/docs/mcp)
+- Bugs in the plugin or the skill: [open an issue](https://github.com/daytona/skills/issues)
+- Privacy policy: [daytona.com/privacy-policy](https://www.daytona.com/privacy-policy)
+- Terms of service: [daytona.com/terms-of-service](https://www.daytona.com/terms-of-service)
 
 ## License
 
-This project is licensed under the Apache License 2.0 — see [LICENSE](LICENSE) for details.
+[Apache-2.0](LICENSE)

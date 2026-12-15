@@ -1,0 +1,47 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "daytona",
+  "version": "1.1.0",
+  "description": "Run code in isolated Daytona cloud sandboxes from your agent. Includes the hosted Daytona MCP server for sandbox lifecycle, commands, processes, files, and preview links, and a skill for building with the Daytona SDKs, CLI, and API.",
+  "author": {
+    "name": "Daytona",
+    "url": "https://www.daytona.com"
+  },
+  "homepage": "https://www.daytona.com/docs/mcp",
+  "repository": "https://github.com/daytona/skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "daytona",
+    "daytona sandbox",
+    "sandbox",
+    "sandboxes",
+    "cloud sandbox",
+    "code execution",
+    "mcp",
+    "skill",
+    "sdk"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Daytona",
+        "shortDescription": "Run code in isolated cloud sandboxes",
+        "longDescription": "Create Daytona sandboxes, run commands and long-running processes in them, read and edit files, and share preview and file links. The bundled skill helps write code that uses the Daytona SDKs, CLI, and API. Sign in with your Daytona account; the server works in your organization's default project.",
+        "developerName": "Daytona",
+        "category": "Productivity",
+        "capabilities": ["Interactive", "Read", "Write"],
+        "websiteURL": "https://www.daytona.com/docs/mcp",
+        "privacyPolicyURL": "https://www.daytona.com/privacy-policy",
+        "termsOfServiceURL": "https://www.daytona.com/terms-of-service",
+        "defaultPrompt": [
+          "Create a Daytona sandbox, clone this repository into it, and run the test suite.",
+          "Start this web app in a Daytona sandbox and give me a preview link.",
+          "List my running Daytona sandboxes and delete the ones I no longer need."
+        ],
+        "brandColor": "#000000",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}

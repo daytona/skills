@@ -1,0 +1,62 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema==4.23.0
+      - run: python3 scripts/validate.py
+
+  claude-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: claude plugin validate . --profile directory
+      - run: claude plugin validate .claude-plugin/marketplace.json
+
+  gemini-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm install -g @google/gemini-cli
+      - run: gemini extensions validate . 2>&1 | tee /tmp/out && ! grep -qi warning /tmp/out
+
+  grok-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: curl -fsSL https://x.ai/cli/unified/install.sh | bash
+      - run: ~/.local/bin/grok plugin validate .
+
+  antigravity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: curl -fsSL https://antigravity.google/cli/install.sh | bash
+      - run: ~/.local/bin/agy plugin validate .
+
+  server-reachable:
+    runs-on: ubuntu-latest
+    steps:
+      - name: MCP endpoint advertises OAuth metadata
+        run: |
+          curl -fsS https://mcp.daytona.com/.well-known/oauth-protected-resource/mcp | tee /dev/stderr | grep -q '"authorization_servers"'

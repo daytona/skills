@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.daytona/mcp",
+  "title": "Daytona",
+  "description": "Create and run isolated cloud sandboxes: commands, processes, files, and preview links.",
+  "version": "1.1.0",
+  "websiteUrl": "https://www.daytona.com/docs/mcp",
+  "repository": {
+    "url": "https://github.com/daytona/skills",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.daytona.com/mcp"
+    }
+  ]
+}
