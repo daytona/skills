@@ -1,10 +1,16 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "daytona",
-  "description": "Creates and manages isolated cloud sandboxes (secure code execution environments with dedicated runtimes) on the Daytona platform",
-  "version": "1.0.0",
+  "displayName": "Daytona",
+  "version": "1.1.0",
+  "description": "Run code in isolated Daytona cloud sandboxes from Claude Code. Includes the hosted Daytona MCP server for sandbox lifecycle, commands, processes, files, and preview links, and a skill for building with the Daytona SDKs, CLI, and API.",
   "author": {
-    "name": "Daytona"
+    "name": "Daytona",
+    "url": "https://www.daytona.com"
   },
+  "homepage": "https://www.daytona.com/docs/mcp",
   "repository": "https://github.com/daytona/skills",
-  "keywords": ["daytona", "skill", "sandbox"]
+  "license": "Apache-2.0",
+  "privacyPolicyUrl": "https://www.daytona.com/privacy-policy",
+  "keywords": ["daytona", "sandbox", "sandboxes", "cloud-sandbox", "code-execution", "mcp", "skill", "sdk"]
 }

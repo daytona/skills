@@ -1,0 +1,14 @@
+{
+  "name": "daytona",
+  "version": "1.1.0",
+  "description": "Run code in isolated Daytona cloud sandboxes from Gemini CLI: the hosted Daytona MCP server plus a skill for the Daytona SDKs, CLI, and API.",
+  "mcpServers": {
+    "daytona": {
+      "type": "http",
+      "url": "https://mcp.daytona.com/mcp",
+      "oauth": {
+        "enabled": true
+      }
+    }
+  }
+}
