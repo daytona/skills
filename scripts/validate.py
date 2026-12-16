@@ -10,6 +10,7 @@ Schema checks need the `jsonschema` package.
 import json
 import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -115,6 +116,17 @@ def fields(docs, getters, what):
             fail(f"{rel}: no {what}")
 
 
+def fetch_json(url, attempts=3):
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as resp:
+                return json.load(resp)
+        except (OSError, json.JSONDecodeError):
+            if attempt + 1 < attempts:
+                time.sleep(2 ** attempt * 2)
+    return None
+
+
 def check_schemas(docs):
     try:
         import jsonschema
@@ -124,8 +136,10 @@ def check_schemas(docs):
     for rel, url in SCHEMAS.items():
         if docs.get(rel) is None:
             continue
-        with urllib.request.urlopen(url, timeout=30) as resp:
-            schema = json.load(resp)
+        schema = fetch_json(url)
+        if schema is None:
+            fail(f"{rel}: could not download schema {url}")
+            continue
         validator = jsonschema.validators.validator_for(schema)(schema)
         for err in validator.iter_errors(docs[rel]):
             path = "/".join(str(p) for p in err.absolute_path) or "(root)"
