@@ -148,7 +148,7 @@ One repository serves every client. Each client reads its own manifest and ignor
 | `server.json` | [Official MCP Registry](https://registry.modelcontextprotocol.io) |
 | `assets/` | Logos for every listing |
 
-`python3 scripts/validate.py` checks that every manifest parses, matches its published schema, and points at the same server URL and version.
+`python3 scripts/validate.py` checks that every manifest exists and parses, and that they all agree on the name, version, and server URL. It also checks the Agent Plugins, MCP Registry, and Claude Code manifests against their published schemas. CI runs each client's own validator for the rest.
 
 ## Security
 

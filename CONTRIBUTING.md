@@ -8,8 +8,11 @@ Thanks for helping improve the Daytona plugin. This repository holds the `dayton
 2. Run the checks:
 
    ```sh
+   pip install jsonschema
    python3 scripts/validate.py
    ```
+
+   The schema checks download the published schemas. Pass `--offline` to skip them and run only the consistency checks, which need no packages.
 
 3. Test the plugin in the client you changed (see [Testing locally](#testing-locally)).
 4. Open a pull request that says which clients you tested.
@@ -33,4 +36,5 @@ Thanks for helping improve the Daytona plugin. This repository holds the `dayton
 | GitHub Copilot CLI | `copilot plugin marketplace add .`, then `copilot plugin install daytona@daytona` |
 | Antigravity | `agy plugin validate .`, then `agy plugin install .`. `--strict` fails on the other clients' files by design. |
 | Kiro | `kiro-cli powers install .`, or **Powers**, **Add Custom Power**, **Import power from a folder** |
-| OpenCode | `opencode mcp add daytona --url https://mcp.daytona.com/mcp`, then `opencode mcp list` |
+
+Clients without a plugin format, such as OpenCode, only register the server URL, so they cannot test a change in this repository.

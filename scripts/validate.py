@@ -17,6 +17,21 @@ ROOT = Path(__file__).resolve().parent.parent
 SERVER_URL = "https://mcp.daytona.com/mcp"
 NAME = "daytona"
 
+MANIFESTS = [
+    "plugin.json",
+    "mcp.json",
+    ".mcp.json",
+    "mcp_config.json",
+    "server.json",
+    "gemini-extension.json",
+    ".cursor-plugin/plugin.json",
+    ".claude-plugin/plugin.json",
+    ".claude-plugin/marketplace.json",
+    ".grok-plugin/plugin.json",
+    ".antigravity-plugin/plugin.json",
+    ".agents/plugins/marketplace.json",
+]
+
 SCHEMAS = {
     "plugin.json": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
     "mcp.json": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
@@ -24,15 +39,27 @@ SCHEMAS = {
     ".claude-plugin/plugin.json": "https://json.schemastore.org/claude-code-plugin-manifest.json",
 }
 
-VERSIONED = [
-    "plugin.json",
-    ".cursor-plugin/plugin.json",
-    ".claude-plugin/plugin.json",
-    ".grok-plugin/plugin.json",
-    ".antigravity-plugin/plugin.json",
-    "gemini-extension.json",
-    "server.json",
-]
+VERSIONS = {
+    "plugin.json": lambda d: d["version"],
+    ".cursor-plugin/plugin.json": lambda d: d["version"],
+    ".claude-plugin/plugin.json": lambda d: d["version"],
+    ".claude-plugin/marketplace.json": lambda d: d["plugins"][0]["version"],
+    ".grok-plugin/plugin.json": lambda d: d["version"],
+    ".antigravity-plugin/plugin.json": lambda d: d["version"],
+    "gemini-extension.json": lambda d: d["version"],
+    "server.json": lambda d: d["version"],
+}
+
+NAMES = {
+    "plugin.json": lambda d: [d["name"]],
+    ".cursor-plugin/plugin.json": lambda d: [d["name"]],
+    ".claude-plugin/plugin.json": lambda d: [d["name"]],
+    ".claude-plugin/marketplace.json": lambda d: [d["name"], d["plugins"][0]["name"]],
+    ".grok-plugin/plugin.json": lambda d: [d["name"]],
+    ".antigravity-plugin/plugin.json": lambda d: [d["name"]],
+    ".agents/plugins/marketplace.json": lambda d: [d["name"], d["plugins"][0]["name"]],
+    "gemini-extension.json": lambda d: [d["name"]],
+}
 
 SERVER_URLS = {
     "mcp.json": lambda d: d["mcpServers"][NAME]["url"],
@@ -53,6 +80,7 @@ ASSET_FIELDS = {
 }
 
 SECRET = re.compile(r"\b(dtn_[0-9a-f]{20,}|sk-[A-Za-z0-9]{20,})")
+BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico"}
 
 errors = []
 
@@ -63,65 +91,76 @@ def fail(message):
 
 def load(rel):
     try:
-        return json.loads((ROOT / rel).read_text())
+        data = json.loads((ROOT / rel).read_text())
     except FileNotFoundError:
         fail(f"{rel}: missing")
+        return None
     except json.JSONDecodeError as e:
         fail(f"{rel}: invalid JSON ({e})")
-    return None
+        return None
+    if not isinstance(data, dict):
+        fail(f"{rel}: must be a JSON object")
+        return None
+    return data
 
 
-def check_schemas():
+def fields(docs, getters, what):
+    """Yield (rel, value) for each manifest, reporting the ones that lack the field."""
+    for rel, get in getters.items():
+        if docs.get(rel) is None:
+            continue
+        try:
+            yield rel, get(docs[rel])
+        except (KeyError, IndexError, TypeError):
+            fail(f"{rel}: no {what}")
+
+
+def check_schemas(docs):
     try:
         import jsonschema
     except ImportError:
         fail("schema checks need `pip install jsonschema` (or pass --offline)")
         return
     for rel, url in SCHEMAS.items():
-        data = load(rel)
-        if data is None:
+        if docs.get(rel) is None:
             continue
         with urllib.request.urlopen(url, timeout=30) as resp:
             schema = json.load(resp)
         validator = jsonschema.validators.validator_for(schema)(schema)
-        for err in validator.iter_errors(data):
+        for err in validator.iter_errors(docs[rel]):
             path = "/".join(str(p) for p in err.absolute_path) or "(root)"
             fail(f"{rel}: {path}: {err.message}")
+
+
+def tracked_files():
+    for path in ROOT.rglob("*"):
+        if path.is_file() and ".git" not in path.relative_to(ROOT).parts:
+            yield path
 
 
 def main():
     offline = "--offline" in sys.argv[1:]
 
-    manifests = sorted(
-        str(p.relative_to(ROOT))
-        for p in ROOT.rglob("*.json")
-        if ".git" not in p.parts
-    )
-    docs = {rel: load(rel) for rel in manifests}
+    docs = {rel: load(rel) for rel in MANIFESTS}
+    for path in tracked_files():
+        rel = str(path.relative_to(ROOT))
+        if path.suffix == ".json" and rel not in docs:
+            load(rel)
 
-    versions = {rel: docs[rel].get("version") for rel in VERSIONED if docs.get(rel)}
+    versions = dict(fields(docs, VERSIONS, "version"))
     if len(set(versions.values())) > 1:
         fail("versions differ: " + ", ".join(f"{k}={v}" for k, v in versions.items()))
 
-    for rel in VERSIONED:
-        if rel != "server.json" and docs.get(rel) and docs[rel].get("name") != NAME:
-            fail(f"{rel}: name must be {NAME!r}")
+    for rel, names in fields(docs, NAMES, "name"):
+        if any(n != NAME for n in names):
+            fail(f"{rel}: name must be {NAME!r}, got {names}")
 
-    for rel, get in SERVER_URLS.items():
-        if docs.get(rel) is None:
-            continue
-        try:
-            url = get(docs[rel])
-        except (KeyError, IndexError, TypeError):
-            fail(f"{rel}: no {NAME!r} server URL")
-            continue
+    for rel, url in fields(docs, SERVER_URLS, f"{NAME!r} server URL"):
         if url != SERVER_URL:
             fail(f"{rel}: server URL is {url!r}, expected {SERVER_URL!r}")
 
-    for rel, get in ASSET_FIELDS.items():
-        if docs.get(rel) is None:
-            continue
-        for asset in get(docs[rel]):
+    for rel, assets in fields(docs, ASSET_FIELDS, "asset field"):
+        for asset in assets:
             if not (ROOT / asset).is_file():
                 fail(f"{rel}: asset {asset!r} not found")
 
@@ -129,18 +168,22 @@ def main():
     if isinstance(grok.get("mcpServers"), str) and not (ROOT / grok["mcpServers"]).is_file():
         fail(".grok-plugin/plugin.json: mcpServers file not found")
 
-    for path in ROOT.rglob("*"):
-        if path.is_file() and ".git" not in path.parts and path.suffix in {".json", ".md", ".yml", ".yaml"}:
-            if SECRET.search(path.read_text(errors="ignore")):
-                fail(f"{path.relative_to(ROOT)}: looks like it contains a credential")
+    for path in tracked_files():
+        if path.suffix.lower() in BINARY_SUFFIXES:
+            continue
+        data = path.read_bytes()
+        if b"\0" in data[:8192]:
+            continue
+        if SECRET.search(data.decode("utf-8", errors="ignore")):
+            fail(f"{path.relative_to(ROOT)}: looks like it contains a credential")
 
     if not offline:
-        check_schemas()
+        check_schemas(docs)
 
     if errors:
         print("\n".join(f"error: {e}" for e in errors))
         return 1
-    print(f"ok: {len(manifests)} manifests, version {next(iter(versions.values()))}, server {SERVER_URL}")
+    print(f"ok: {len(MANIFESTS)} manifests, version {next(iter(versions.values()))}, server {SERVER_URL}")
     return 0
 
 
