@@ -96,7 +96,7 @@ def load(rel):
     except FileNotFoundError:
         fail(f"{rel}: missing")
         return None
-    except json.JSONDecodeError as e:
+    except ValueError as e:
         fail(f"{rel}: invalid JSON ({e})")
         return None
     if not isinstance(data, dict):
@@ -105,15 +105,23 @@ def load(rel):
     return data
 
 
-def fields(docs, getters, what):
-    """Yield (rel, value) for each manifest, reporting the ones that lack the field."""
+def fields(docs, getters, what, many=False):
+    """Yield (rel, value) for each manifest, reporting the ones that lack the field.
+
+    Every checked field is a string; with many=True the getter returns a list of them.
+    """
     for rel, get in getters.items():
         if docs.get(rel) is None:
             continue
         try:
-            yield rel, get(docs[rel])
+            value = get(docs[rel])
         except (KeyError, IndexError, TypeError):
             fail(f"{rel}: no {what}")
+            continue
+        if not all(isinstance(v, str) for v in (value if many else [value])):
+            fail(f"{rel}: {what} must be a string, got {value!r}")
+            continue
+        yield rel, value
 
 
 def fetch_json(url, attempts=3):
@@ -121,7 +129,7 @@ def fetch_json(url, attempts=3):
         try:
             with urllib.request.urlopen(url, timeout=30) as resp:
                 return json.load(resp)
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError):
             if attempt + 1 < attempts:
                 time.sleep(2 ** attempt * 2)
     return None
@@ -165,7 +173,7 @@ def main():
     if len(set(versions.values())) > 1:
         fail("versions differ: " + ", ".join(f"{k}={v}" for k, v in versions.items()))
 
-    for rel, names in fields(docs, NAMES, "name"):
+    for rel, names in fields(docs, NAMES, "name", many=True):
         if any(n != NAME for n in names):
             fail(f"{rel}: name must be {NAME!r}, got {names}")
 
@@ -173,7 +181,7 @@ def main():
         if url != SERVER_URL:
             fail(f"{rel}: server URL is {url!r}, expected {SERVER_URL!r}")
 
-    for rel, assets in fields(docs, ASSET_FIELDS, "asset field"):
+    for rel, assets in fields(docs, ASSET_FIELDS, "asset field", many=True):
         for asset in assets:
             if not (ROOT / asset).is_file():
                 fail(f"{rel}: asset {asset!r} not found")

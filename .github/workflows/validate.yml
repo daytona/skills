@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - run: npm install -g @anthropic-ai/claude-code
+      - run: npm install -g @anthropic-ai/claude-code@2.1.348
       - run: claude plugin validate . --profile directory
       - run: claude plugin validate .claude-plugin/marketplace.json
 
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - run: npm install -g @openai/codex
+      - run: npm install -g @openai/codex@0.178.0
       - name: Install the plugin from the local marketplace
         run: |
           export CODEX_HOME="$(mktemp -d)"
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - run: npm install -g @google/gemini-cli
+      - run: npm install -g @google/gemini-cli@0.74.0
       - run: gemini extensions validate . 2>&1 | tee /tmp/out && ! grep -qi warning /tmp/out
 
   grok-build:
