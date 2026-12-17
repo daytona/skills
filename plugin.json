@@ -50,31 +50,31 @@
               "description": "Create a sandbox and run a command in it",
               "prompt": "Create a Daytona sandbox and run uname -a in it.",
               "tools_triggered": "sandbox_create, sandbox_exec",
-              "expected_behavior": "Creates a new sandbox in the signed-in organization, runs the command, and returns the Linux kernel line from its output along with the sandbox ID."
+              "expected_behavior": "Creates a new sandbox in the default project of the signed-in organization, runs the command, and returns the Linux kernel line from its output along with the sandbox ID."
             },
             {
               "description": "Write a file and run it",
-              "prompt": "In my Daytona sandbox, write a Python script that prints the first 10 Fibonacci numbers, then run it.",
-              "tools_triggered": "sandbox_write_file, sandbox_exec",
-              "expected_behavior": "Writes the script into the sandbox, runs it with Python, and returns the printed numbers 0 through 34."
+              "prompt": "Create a Daytona sandbox, write a Python script in it that prints the first 10 Fibonacci numbers, then run it.",
+              "tools_triggered": "sandbox_create, sandbox_write_file, sandbox_exec",
+              "expected_behavior": "Creates a sandbox, writes the script into it, runs it with Python, and returns the printed numbers 0 through 34."
             },
             {
               "description": "Start a web server and share a preview link",
-              "prompt": "Start a simple web server on port 8000 in my Daytona sandbox and give me a preview link.",
-              "tools_triggered": "sandbox_exec, sandbox_preview_url",
-              "expected_behavior": "Starts the server in the background and returns an HTTPS preview URL for port 8000 that serves the page."
+              "prompt": "Create a Daytona sandbox, start a simple web server on port 8000 in it, and give me a preview link.",
+              "tools_triggered": "sandbox_create, sandbox_exec, sandbox_preview_url",
+              "expected_behavior": "Creates a sandbox, starts the server in the background, and returns an HTTPS preview URL for port 8000 that serves the page."
             },
             {
               "description": "List sandboxes",
               "prompt": "List my Daytona sandboxes.",
               "tools_triggered": "sandbox_list",
-              "expected_behavior": "Returns the sandboxes in the signed-in organization with their IDs and states, including the one created earlier."
+              "expected_behavior": "Returns the sandboxes in the default project of the signed-in organization with their IDs and states, or says there are none."
             },
             {
               "description": "Delete a sandbox",
-              "prompt": "Delete the Daytona sandbox you created.",
-              "tools_triggered": "sandbox_delete",
-              "expected_behavior": "Deletes that sandbox and confirms it; it no longer appears when sandboxes are listed again."
+              "prompt": "Create a Daytona sandbox, then delete it and confirm it is gone.",
+              "tools_triggered": "sandbox_create, sandbox_delete, sandbox_list",
+              "expected_behavior": "Creates a sandbox, deletes it, and confirms it no longer appears when sandboxes are listed."
             }
           ],
           "negative": [
