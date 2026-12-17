@@ -25,12 +25,13 @@
     "com.openai": {
       "interface": {
         "displayName": "Daytona",
-        "shortDescription": "Run code in isolated cloud sandboxes",
+        "shortDescription": "Run code in cloud sandboxes",
         "longDescription": "Create Daytona sandboxes, run commands and long-running processes in them, read and edit files, and share preview and file links. The bundled skill helps write code that uses the Daytona SDKs, CLI, and API. Sign in with your Daytona account; the server works in your organization's default project.",
         "developerName": "Daytona",
         "category": "Productivity",
         "capabilities": ["Interactive", "Read", "Write"],
         "websiteURL": "https://www.daytona.com/docs/mcp",
+        "supportURL": "https://www.daytona.com/contact",
         "privacyPolicyURL": "https://www.daytona.com/privacy-policy",
         "termsOfServiceURL": "https://www.daytona.com/terms-of-service",
         "defaultPrompt": [
@@ -41,6 +42,58 @@
         "brandColor": "#000000",
         "composerIcon": "./assets/icon.png",
         "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Create a sandbox and run a command in it",
+              "prompt": "Create a Daytona sandbox and run uname -a in it.",
+              "tools_triggered": "sandbox_create, sandbox_exec",
+              "expected_behavior": "Creates a new sandbox in the signed-in organization, runs the command, and returns the Linux kernel line from its output along with the sandbox ID."
+            },
+            {
+              "description": "Write a file and run it",
+              "prompt": "In my Daytona sandbox, write a Python script that prints the first 10 Fibonacci numbers, then run it.",
+              "tools_triggered": "sandbox_write_file, sandbox_exec",
+              "expected_behavior": "Writes the script into the sandbox, runs it with Python, and returns the printed numbers 0 through 34."
+            },
+            {
+              "description": "Start a web server and share a preview link",
+              "prompt": "Start a simple web server on port 8000 in my Daytona sandbox and give me a preview link.",
+              "tools_triggered": "sandbox_exec, sandbox_preview_url",
+              "expected_behavior": "Starts the server in the background and returns an HTTPS preview URL for port 8000 that serves the page."
+            },
+            {
+              "description": "List sandboxes",
+              "prompt": "List my Daytona sandboxes.",
+              "tools_triggered": "sandbox_list",
+              "expected_behavior": "Returns the sandboxes in the signed-in organization with their IDs and states, including the one created earlier."
+            },
+            {
+              "description": "Delete a sandbox",
+              "prompt": "Delete the Daytona sandbox you created.",
+              "tools_triggered": "sandbox_delete",
+              "expected_behavior": "Deletes that sandbox and confirms it; it no longer appears when sandboxes are listed again."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Payments are out of scope; the plugin has no billing or payment tools and should say so instead of acting.",
+              "prompt": "Transfer $50 from my Daytona balance to another account."
+            },
+            {
+              "description": "Access is limited to the signed-in account; the plugin should not try to reach another organization's sandboxes.",
+              "prompt": "List the sandboxes in another company's Daytona organization."
+            },
+            {
+              "description": "The tools only work inside Daytona sandboxes; the plugin should explain it cannot read files on the user's own computer.",
+              "prompt": "Read the files on my laptop's Desktop."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
       }
     }
   }
