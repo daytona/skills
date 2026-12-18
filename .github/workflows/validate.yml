@@ -1,0 +1,96 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema==4.23.0
+      - run: python3 scripts/validate.py
+
+  claude-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm install -g @anthropic-ai/claude-code@2.1.348
+      - run: claude plugin validate . --profile directory
+      - run: claude plugin validate .claude-plugin/marketplace.json
+
+  codex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm install -g @openai/codex@0.178.0
+      - name: Install the plugin from the local marketplace
+        run: |
+          export CODEX_HOME="$(mktemp -d)"
+          codex plugin marketplace add .
+          codex plugin add daytona@daytona
+          codex plugin list | grep -q 'daytona@daytona *installed'
+
+  gemini-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm install -g @google/gemini-cli@0.74.0
+      - run: gemini extensions validate . 2>&1 | tee /tmp/out && ! grep -qi warning /tmp/out
+
+  grok-build:
+    runs-on: ubuntu-latest
+    env:
+      GROK_VERSION: 2.0.21
+      GROK_SHA256: c2e1e0e9b2fdc73e22ca750b739661e937f235ae5813dd2c4549c350f55bc08a
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Grok Build
+        run: |
+          curl -fsSL -o /tmp/grok "https://x.ai/cli/unified/agent-host-${GROK_VERSION}-linux-x86_64"
+          echo "${GROK_SHA256}  /tmp/grok" | sha256sum -c -
+          chmod +x /tmp/grok
+      - run: /tmp/grok plugin validate .
+
+  antigravity:
+    runs-on: ubuntu-latest
+    env:
+      AGY_URL: https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.32-6473668667244544/linux-x64/cli_linux_x64.tar.gz
+      AGY_SHA512: f6ad9a71eaedf44327e9923336b5997566d2c42a960871b7dc900b38fd6a8087b37f5d2a69d155ef885292c76de655cd70d0c4c29c9e0f5592bb7f6895125545
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Antigravity CLI
+        run: |
+          curl -fsSL -o /tmp/agy.tar.gz "$AGY_URL"
+          echo "${AGY_SHA512}  /tmp/agy.tar.gz" | sha512sum -c -
+          tar -xzf /tmp/agy.tar.gz -C /tmp antigravity
+          mv /tmp/antigravity /tmp/agy
+      - run: /tmp/agy plugin validate .
+
+  server-reachable:
+    runs-on: ubuntu-latest
+    steps:
+      - name: MCP endpoint advertises OAuth metadata
+        run: |
+          curl -fsS https://mcp.daytona.com/.well-known/oauth-protected-resource/mcp | tee /dev/stderr | grep -q '"authorization_servers"'

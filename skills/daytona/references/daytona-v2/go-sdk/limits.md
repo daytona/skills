@@ -1,32 +1,33 @@
 # Limits (Go SDK)
 
-Overview of sandbox resource limits, organization limits, and API rate limits.
+Overview of sandbox resource limits, organization and project limits, and API rate limits.
 
-Limits come in three kinds. [Sandbox limits](#sandbox-limits) cap the size of a single sandbox and how long it can run, and [organization limits](#organization-limits) cap what an organization has at once. [Rate limits](#rate-limits) cap how many API requests a project can make within a time window.
+Limits are the caps that a platform sets on the size and number of sandboxes and on the rate of requests it accepts. They keep one workload from taking the capacity that other users share, and keep use within what a plan covers.
+
+Daytona holds every organization and everything in it to limits, and rejects a request that would go above one. Each limit belongs to the one thing that it caps, such as a project or a sandbox.
+
+Use the limits to size sandboxes and to plan how many of them run at once. To raise a limit, [change the plan](../platform/billing.md#change-the-plan) of the organization. Work planned within the limits never has a request refused for going above one.
 
 ## Contents
 
 - [Sandbox limits](#sandbox-limits)
 - [Organization limits](#organization-limits)
+- [Project limits](#project-limits)
 - [Rate limits](#rate-limits)
-- [Best practices](#best-practices)
 - [Permissions](#permissions)
 
 ## Sandbox limits
 
-Sandbox limits cap the size of a single sandbox and how long it can run. They depend on the [plan](../platform/billing.md#get-the-plan): a sandbox without set limits can use up to the limits of its plan, and a request above them is rejected. The default and minimum size of a sandbox are listed under [resources](./linux-sandboxes.md#resources).
-
 |  | **Starter** | **Team** | **Enterprise** |
 | --- | --- | --- | --- |
-| **Cores** | 64 | 64 | Custom |
+| **CPU cores** | 64 | 64 | Custom |
 | **Memory** | 128 GiB | 128 GiB | Custom |
 | **Ephemeral disk** | 512 GiB | 1 TiB | 3 TiB |
-| **GPU cards** | 1 | 8 | 8 |
+| **Persistent disk** | 512 GiB | 1 TiB | 3 TiB |
+| **GPU cards** | 7 | 8 | 8 |
 | **Session length** | 24 hours | 48 hours | Custom |
 
 ## Organization limits
-
-Organization limits cap how many members an organization has and how many sandboxes, GPUs, Windows core licenses, and Mac reservations it uses at once. They depend on the [plan](../platform/billing.md#get-the-plan), and a request above a limit is rejected. Daytona also sets limits for each organization that it does not return, such as total sandboxes, volumes, images, and snapshots.
 
 |  | **Starter** | **Team** | **Enterprise** |
 | --- | --- | --- | --- |
@@ -36,11 +37,10 @@ Organization limits cap how many members an organization has and how many sandbo
 | **GPU cards** | 7 | 50 | Custom |
 | **Windows core licenses** | 10 | 50 | Custom |
 | **Mac reservations** | 10 | 50 | Custom |
-| **Secrets** | Unlimited | Unlimited | Unlimited |
 
 ### Get organization limits
 
-Daytona provides methods to get the effective limits of an organization and the current usage counted against each one. The cap is null when no limit applies or when Daytona does not return the limit. An API key reads the limits of its own organization, and its response leaves out the member counts.
+Get organization limits to compare what an organization uses with what it may use. A limits read returns each cap that it reports next to the current use that counts against it.
 
 **main.go:**
 
@@ -63,7 +63,7 @@ func main() {
 	}
 	defer client.Close()
 
-	limits, err := client.Limits(ctx, nil)
+	limits, err := client.Limits(ctx, nil) // [!code highlight] [!code word:Limits:1]
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -78,34 +78,39 @@ func main() {
 
 | **Parameter** | **Description** |
 | --- | --- |
-| `OrganizationID` | Sets the organization to read.<br />**Default:** the organization of the API key, or none with JWT authentication<br />**Format:** an organization ID |
+| `OrganizationID` | Sets the organization to read.<br />**Default:** the organization of the API key, with API key authentication only<br />**Format:** an organization ID |
 
 > **Notes:**
 >
-> - **Results:** A request with an API key reads the organization of the key and leaves out the member counts.
+> - **Compatibility:** A read with an API key cannot return the member counts.
+> - **Effects:** The concurrent sandbox usage counts every sandbox that is not in a resting or final [state](./lifecycle.md#states), so a stopped or paused sandbox does not count.
+
+## Project limits
+
+[Project limits](./projects.md#project-limits) cap the number of sandboxes that a group of users can run, and the number of images it can build, at one time. Each limit is a ceiling, not a reservation: reaching it refuses new work, but nothing is set aside.
 
 ## Rate limits
 
-Rate limits control how many API requests you can make within a fixed 60 second window. Requests authenticated with an [API key](./api-keys.md) are counted per project: every API key in a project draws on the same budget, so adding keys does not raise the limit.
-
-Other credentials have budgets of their own. Requests with an [organization API key](./api-keys.md#organization-api-keys) are counted per organization, shared by every key in it, and requests with a sandbox-scoped token per sandbox. Dashboard requests that manage organizations, projects, members, and keys are counted per signed-in user, and dashboard requests on project resources per project.
-
-Daytona also blocks a client IP address for a window after repeated requests with invalid credentials. Requests that carry a valid API key are not affected by this block.
+Rate limits are caps on how many requests a client can send within a time window. A server counts the requests of each client and rejects the ones over the cap until the window resets.
 
 ### Rate limit headers
 
-When Daytona enforces the request rate limit, every authenticated response includes rate limit headers. A response without these headers was not counted against the request rate limit. The header names carry an authenticated suffix, which identifies the rate limit bucket:
+Rate limit headers are response headers that report how much of a rate limit a client has left. A client reads them to slow down before the server starts to reject its requests.
+
+The rate limit headers of a response report the request rate limit of the project that sent it. They show how much of that limit the project has left when the response is sent.
+
+Pace requests by what the headers report, and slow down before the remaining budget runs out. To react to a rejected request, read its [error](#rate-limit-errors) instead. Paced requests keep a busy application within its limit instead of waiting on rejections.
 
 | **Header**                             | **Description**                                                              |
 | -------------------------------------- | ---------------------------------------------------------------------------- |
-| `X-RateLimit-Limit-authenticated`      | Maximum number of requests allowed in the time window                        |
+| `X-RateLimit-Limit-authenticated`      | Maximum number of requests allowed in the 60-second time window              |
 | `X-RateLimit-Remaining-authenticated`  | Number of requests remaining in the current window                           |
 | `X-RateLimit-Reset-authenticated`      | Time in seconds until the rate limit window resets                           |
 | `Retry-After`                          | Time in seconds to wait before retrying. Sent on `429` responses except `LIMIT_EXCEEDED`, and on some `503` responses |
 
 ### Rate limit errors
 
-Daytona returns HTTP 429 Too Many Requests for the following conditions, identified by the code field in the response body. Use it, not the presence of headers, to decide how to react.
+Rate limit errors are responses that refuse a request because a client sent too many requests or a capacity limit was reached. Each one tells the client whether to retry, and often how long to wait first.
 
 | **`code`**       | **Cause**                                                                                                                                          | **Retry**                                                                                     |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -140,7 +145,7 @@ The error response is a JSON object with the following properties:
 }
 ```
 
-The [Python](../python-sdk/README.md) and [TypeScript](../typescript-sdk/README.md) SDKs raise or throw a rate limit error for every 429 response, including the overloaded condition, and the [Go](./README.md) SDK returns an error that matches ErrRateLimit. A response for an exceeded limit raises a subclass of the rate limit error, or in Go an error that also matches ErrLimitExceeded, which also exposes the limit, and the current usage and the maximum when the response carries them. All SDK errors expose the HTTP status code, the error code, and the message:
+Handle rate limits in code through the rate limit error, which every 429 response produces, including the overloaded condition. An exceeded limit produces a more specific limit error that also exposes the limit, and the current usage and maximum when the response carries them. Every error exposes the HTTP status code, the error code, and the message:
 
 **main.go:**
 
@@ -169,9 +174,9 @@ func main() {
 	if errors.As(err, &apiErr) {
 		details := apiErr.Details
 		switch {
-		case errors.Is(err, daytona.ErrLimitExceeded) && details.LimitCurrent != nil && details.LimitMax != nil:
+		case errors.Is(err, daytona.ErrLimitExceeded) && details.LimitCurrent != nil && details.LimitMax != nil: // [!code highlight] [!code word:ErrLimitExceeded:1]
 			fmt.Println(details.LimitName, *details.LimitCurrent, *details.LimitMax)
-		case errors.Is(err, daytona.ErrRateLimit):
+		case errors.Is(err, daytona.ErrRateLimit): // [!code highlight] [!code word:ErrRateLimit:1]
 			fmt.Println(apiErr.StatusCode, apiErr.Code, apiErr.Message)
 		}
 	}
@@ -180,23 +185,8 @@ func main() {
 
 > **Notes:**
 >
-> - **Recovery:** The SDK does not retry a rate limited request. Wait for the duration in RetryAfter before retrying a rate limited or overloaded request.
-
-## Best practices
-
-Best practices keep a client within its limits and help it recover when a request is refused.
-
-- **Wait before retrying a 429 response.** Wait for the number of seconds in the `Retry-After` header, or in the `retry_after_seconds` field of the body, before retrying. If a retry is rejected again, back off exponentially (1s, 2s, 4s, 8s, and so on) instead of retrying at a fixed interval.
-
-- **Monitor rate limit headers.** The [rate limit headers](#rate-limit-headers) `X-RateLimit-Remaining-authenticated` and `X-RateLimit-Reset-authenticated` track the budget left in the window. Throttle the client before it reaches the limit, and do not treat a response without these headers as an error.
-
-- **Distinguish `RATE_LIMITED` from `OVERLOADED`.** A `RATE_LIMITED` response means the project, organization, user, or sandbox sent too many requests; slow down the caller. An `OVERLOADED` response means the sandbox creation queue or the organization's admission queue is full; retry after the delay without reducing your request rate elsewhere.
-
-- **Do not retry `LIMIT_EXCEEDED` on a timer.** The request succeeds only after the count for the named `limit` drops below `max`. A response without `current` and `max` names a limit that Daytona does not return: free capacity under it, or contact support to raise it. Stopping or deleting sandboxes frees concurrent slots once the sandbox leaves the stopping or deleting state; only deleting sandboxes frees `max_total_vms` slots. Build slots free when image builds finish, and deleting a volume, an image, or a snapshot frees the slot that each one holds.
-
-- **Cache API responses.** Cache responses that change infrequently, such as [sandbox lists](./sandboxes.md#list-sandboxes), [available regions](./regions.md), and [snapshot information](./snapshots.md), to avoid unnecessary requests.
-
-- **Avoid tight polling loops.** Poll for state changes at an interval within the remaining budget, and monitor your logs for `429` errors to catch rate limiting before it affects users.
+> - **Limits:** Every API key of a project counts against the same request rate limit, and other credentials count against limits of their own.
+> - **Recovery:** On a rate limit error that [allows a retry](#rate-limit-errors), wait for the seconds that it carries, then send the request again. The SDK retries a refused create on its own within the wait time of the create, so the error reaches your code only after that time.
 
 ## Permissions
 

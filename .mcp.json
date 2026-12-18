@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "daytona": {
+      "type": "http",
+      "url": "https://mcp.daytona.com/mcp"
+    }
+  }
+}

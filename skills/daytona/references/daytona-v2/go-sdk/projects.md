@@ -2,25 +2,17 @@
 
 Create and manage projects within your organization.
 
-Projects are groups of sandboxes and the resources and credentials they use, inside an [organization](./organizations.md). Organizations contain projects, and projects contain everything else. A project is the unit of isolation: it keeps its sandboxes and credentials apart from those of other projects.
+Projects are groups of sandboxes and the resources and credentials they use, inside an organization. Organizations contain projects, and projects contain everything else. A project is the unit of isolation: it keeps its sandboxes and credentials apart from those of other projects.
 
-Daytona scopes every resource and credential to exactly one project, and shares nothing between projects implicitly. A secret or volume in one project is invisible to sandboxes in another, and a project's API key cannot see other projects' resources. Organizations are the unit of membership and billing. Every organization has a project named default, which exists as long as the organization and cannot be renamed or deleted.
+Daytona scopes every resource and credential to exactly one project, and shares nothing between projects implicitly. The organization above them stays the unit of membership and billing. Every organization has a default project alongside the projects that its members create.
 
-Use projects to keep sandboxes and credentials that must not reach each other apart within one organization. Manage projects on the **Projects** page of the dashboard or with the CLI and the API, and switch projects in the header's organization and project switcher. The API routes that manage projects take your dashboard session token (an OIDC bearer JWT), not a project API key. The name `default` is reserved for that project, so no other project can take it.
+Use projects to keep sandboxes and credentials that must not reach each other apart within one [organization](./organizations.md). Start in the default project, and create another one for each group of sandboxes that needs its own credentials. A mistake or a leaked credential in one project then stays within that project.
 
 | **Concept**      | **Description**                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Organization** | The unit of membership and billing. Members, invitations, and credits belong to the organization. Contains any number of projects.   |
+| **Organization** | The unit of membership and billing. Members, invitations, and credits belong to the organization. Contains projects up to its [organization limit](./limits.md#organization-limits). |
 | **Project**      | The unit of isolation. Holds sandboxes, images, snapshots, volumes, secrets, registry credentials, and API keys.                     |
 | **API key**      | Minted per project. Confined to that project and to its permission scopes; revoking a key takes effect immediately for new requests. |
-
-### Project access
-
-Project access is the set of rules that decides which members of an organization can reach the resources of a project. Access control allows the callers that its rules name and refuses everyone else, so a resource stays closed to everyone by default.
-
-The access of a member to a project comes from their organization role or from membership in the project: the role decides what the member may do, and membership decides where. Organization admins can access every project, and every member can access the default project. Any other project is visible only to members who have been added to it.
-
-Grant a member access to a non-default project by adding them to its [members](#project-members). A member who is not on a project gets a `404` for it, as if the project did not exist.
 
 ## Contents
 
@@ -28,7 +20,8 @@ Grant a member access to a non-default project by adding them to its [members](#
 - [Operations](#operations)
 - [Project budgets](#project-budgets)
 - [Lifecycle defaults](#lifecycle-defaults)
-- [Sandbox limits](#sandbox-limits)
+- [Project limits](#project-limits)
+- [Access](#access)
 - [Project members](#project-members)
 - [Project service accounts](#project-service-accounts)
 - [Project secrets and registries](#project-secrets-and-registries)
@@ -36,11 +29,7 @@ Grant a member access to a non-default project by adding them to its [members](#
 
 ## Create projects
 
-Create a project to set up a separate group for sandboxes and the credentials they use. Creation adds a new resource under a name that no other resource of its kind in the same scope holds.
-
-A create of a project adds an empty project to the organization, and whoever creates it is added to it automatically. The project keeps its ID for its whole life, while its name can change.
-
-Create a project from the dashboard or programmatically for each group of sandboxes that must stay apart. Names are trimmed, unique per organization, and 1 to 64 characters. In the dashboard, the project switcher in the header also has a **Create Project** item.
+Create a project to set up a separate group for sandboxes and the credentials they use. Creation adds a new resource to a collection, where later requests find it by its ID.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click **Create Project**
@@ -55,11 +44,11 @@ daytona project create my-project --org ORG_ID
 
 | **Flag** | **Description** |
 | --- | --- |
-| `<name>` | Sets the project name.<br />**Required**<br />**Format:** 1 to 64 characters after trimming, with no control characters, other than default<br />**Example:** `my-project` |
+| `<name>` | Sets the project name.<br />**Required**<br />**Minimum:** 1 character<br />**Maximum:** 64 characters<br />**Format:** text without control characters, other than default |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Effects:** The request adds you as a member of the new project.
 
 **API:**
 
@@ -70,6 +59,10 @@ curl 'https://api.daytona.com/orgs/ORG_ID/projects' \
   --header 'Content-Type: application/json' \
   --data '{ "name": "my-project" }'
 ```
+
+| **Field** | **Description** |
+| --- | --- |
+| `name` | Sets the project name.<br />**Required**<br />**Minimum:** 1 character<br />**Maximum:** 64 characters<br />**Format:** text without control characters, other than default |
 
 **Response:**
 
@@ -85,29 +78,27 @@ curl 'https://api.daytona.com/orgs/ORG_ID/projects' \
 }
 ```
 
-| **Field** | **Description** |
+| **Response field** | **Description** |
 | --- | --- |
-| `name` | Sets the project name.<br />**Required**<br />**Format:** 1 to 64 characters after trimming, with no control characters, other than default<br />**Example:** `"my-project"` |
+| `id` | ID of the project.<br />**Format:** a UUID |
+| `org_id` | ID of the organization that holds the project.<br />**Format:** a UUID |
+| `name` | Name of the project. |
+| `default` | Flag that marks the default project of the organization. |
+| `created_by` | ID of the user who created the project.<br />**Optional**<br />**Format:** a UUID |
+| `created_at` | Time when the project was created.<br />**Format:** an RFC 3339 timestamp |
+| `updated_at` | Time when the project was last updated.<br />**Format:** an RFC 3339 timestamp |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Effects:** The request adds you as a member of the new project.
 
 ## Operations
 
-Operations on projects act on projects that already exist in an organization. They read what the organization holds, rename projects, and remove the ones no longer needed.
-
-Operations on a project never stop or delete the sandboxes, volumes, images, snapshots, or functions inside it. A delete is refused while the project still owns any of them.
-
-Use the operations below to find a project and change it, or to delete the projects you no longer need. Each operation requires the matching project [permission](#permissions).
+Operations on projects act on projects that already exist in an organization. They read what the organization holds and remove the projects it no longer needs.
 
 ### List projects
 
 List projects to find the projects of an organization that the caller can access. A list returns the resources of one kind that the caller may see, often split into pages.
-
-A list of projects covers one organization and leaves out the projects that the caller cannot access. Each entry holds the same details that a get of the project returns.
-
-List the projects you can access to find the ID of the project to select or manage. The list returns the newest projects first, one page at a time, with a cursor to the next page.
 
 **CLI:**
 
@@ -115,9 +106,11 @@ List the projects you can access to find the ID of the project to select or mana
 daytona project list --org ORG_ID
 ```
 
-> **Notes:**
->
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+| **Flag** | **Description** |
+| --- | --- |
+| `--all` | Follows every page until the list is exhausted. |
+| `--cursor` | Continues from a previous page.<br />**Format:** the cursor that the previous page prints |
+| `--limit` | Sets the page size.<br />**Default:** `100`<br />**Minimum:** `1`<br />**Maximum:** `200` |
 
 **API:**
 
@@ -125,6 +118,11 @@ daytona project list --org ORG_ID
 curl 'https://api.daytona.com/orgs/ORG_ID/projects' \
   --header 'Authorization: Bearer YOUR_OIDC_TOKEN'
 ```
+
+| **Field** | **Description** |
+| --- | --- |
+| `cursor` | Continues from a previous page.<br />**Format:** the next_cursor of the previous page |
+| `limit` | Sets the page size.<br />**Default:** `100`<br />**Minimum:** `1`<br />**Maximum:** `200` |
 
 **Response:**
 
@@ -149,26 +147,28 @@ curl 'https://api.daytona.com/orgs/ORG_ID/projects' \
       "created_at": "2026-09-01T09:00:00Z",
       "updated_at": "2026-09-01T09:00:00Z"
     }
-  ]
+  ],
+  "next_cursor": null
 }
 ```
 
-| **Field** | **Description** |
+| **Response field** | **Description** |
 | --- | --- |
-| `cursor` | Continues from a previous page. |
-| `limit` | Sets the page size.<br />**Default:** `100`<br />**Minimum:** `1`<br />**Maximum:** `200` |
-
-> **Notes:**
->
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+| `projects[].id` | ID of the project.<br />**Format:** a UUID |
+| `projects[].org_id` | ID of the organization that holds the project.<br />**Format:** a UUID |
+| `projects[].name` | Name of the project. |
+| `projects[].default` | Flag that marks the default project of the organization. |
+| `projects[].created_by` | ID of the user who created the project.<br />**Optional**<br />**Format:** a UUID |
+| `projects[].created_at` | Time when the project was created.<br />**Format:** an RFC 3339 timestamp |
+| `projects[].updated_at` | Time when the project was last updated.<br />**Format:** an RFC 3339 timestamp |
+| `next_cursor` | Cursor of the next page.<br />**Optional**<br />**Value:** `null` for the last page |
 
 ### Select project
 
 Select a project to make it the target of the commands that follow. A selection is a default that a client keeps between commands, so each command does not have to name its target.
 
-A selection of a project is stored on the local computer, once for each organization. Switching organizations restores the last project selected there.
-
-Select the project that later CLI commands run against. Pass an ID or an unambiguous name; with no argument, the CLI shows a picker at a terminal.
+1. Go to [Daytona Dashboard ↗](https://app.daytona.com/dashboard)
+2. Select the project in the header switcher
 
 **CLI:**
 
@@ -176,13 +176,17 @@ Select the project that later CLI commands run against. Pass an ID or an unambig
 daytona project use PROJECT_ID
 ```
 
+| **Flag** | **Description** |
+| --- | --- |
+| `[id\|name]` | Sets the project to select.<br />**Format:** a project ID or name |
+
+> **Notes:**
+>
+> - **Effects:** The CLI keeps one selected project for each organization, and --project or DAYTONA_PROJECT overrides it for one command.
+
 ### Get by ID
 
-Get a project to read its name and whether it is the default project. A get is a read of one resource by its unique identifier, which returns its current state and changes nothing.
-
-A get of a project returns the same details as one entry of the list.
-
-Get a project to check it before you rename or delete it. The CLI also accepts a project name, and with no argument it gets the selected project instead.
+Get a project to read its name and whether it is the default one. A get is a read of one resource by its unique identifier, which returns its current state and changes nothing.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
@@ -193,9 +197,9 @@ Get a project to check it before you rename or delete it. The CLI also accepts a
 daytona project get PROJECT_ID
 ```
 
-> **Notes:**
->
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+| **Flag** | **Description** |
+| --- | --- |
+| `[id\|name]` | Sets the project to show.<br />**Format:** a project ID or name |
 
 **API:**
 
@@ -204,17 +208,9 @@ curl 'https://api.daytona.com/projects/PROJECT_ID' \
   --header 'Authorization: Bearer YOUR_OIDC_TOKEN'
 ```
 
-> **Notes:**
->
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
-
 ### Rename projects
 
-Rename a project to give it a name that matches its current use. A rename changes the name of a resource and keeps its identifier, so references by ID keep working.
-
-A rename of a project changes only its name: its ID, members, and resources stay as they were.
-
-Rename a project from the dashboard or programmatically, unless it is the default project. The new name follows the rules of a create, and a rename to the current name changes nothing.
+Rename a project to give it a name that matches its current use. A rename changes the name of a resource and keeps its ID, so references by ID keep working.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Open the actions of the project
@@ -230,11 +226,12 @@ daytona project update PROJECT_ID --name my-renamed-project --org ORG_ID
 
 | **Flag** | **Description** |
 | --- | --- |
-| `--name` | Sets the new project name.<br />**Required**<br />**Format:** 1 to 64 characters after trimming, with no control characters, other than default<br />**Example:** `my-renamed-project` |
+| `<id\|name>` | Sets the project to rename.<br />**Required**<br />**Format:** a project ID or name |
+| `--name` | Sets the new project name.<br />**Required**<br />**Minimum:** 1 character<br />**Maximum:** 64 characters<br />**Format:** text without control characters, other than default |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project.
+> - **Compatibility:** The default project cannot be renamed.
 
 **API:**
 
@@ -248,19 +245,15 @@ curl 'https://api.daytona.com/projects/PROJECT_ID' \
 
 | **Field** | **Description** |
 | --- | --- |
-| `name` | Sets the new project name.<br />**Required**<br />**Format:** 1 to 64 characters after trimming, with no control characters, other than default<br />**Example:** `"my-renamed-project"` |
+| `name` | Sets the new project name.<br />**Required**<br />**Minimum:** 1 character<br />**Maximum:** 64 characters<br />**Format:** text without control characters, other than default |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project.
+> - **Compatibility:** The default project cannot be renamed.
 
 ### Delete projects
 
-Delete a project to remove it from its organization once its work is done. Deletion removes a resource permanently, together with the data stored only in it.
-
-A delete of a project revokes its API keys and removes its secrets, registry credentials, and memberships with it, in one step, so none of them outlives the project.
-
-Delete a project from the dashboard or programmatically when nothing in it is needed anymore. You can delete any project except the default project.
+Delete a project to remove it from its organization once its work is done. Deletion removes a resource permanently, and a later request that names it finds nothing.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Open the actions of the project
@@ -272,10 +265,15 @@ Delete a project from the dashboard or programmatically when nothing in it is ne
 daytona project delete PROJECT_ID --org ORG_ID
 ```
 
+| **Flag** | **Description** |
+| --- | --- |
+| `<id\|name>` | Sets the project to delete.<br />**Required**<br />**Format:** a project ID or name |
+
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project. The project must own no sandboxes, volumes, images, snapshots, or functions.
-> - **Confirmation:** The command asks for confirmation at a terminal and requires --yes otherwise.
+> - **Prerequisites:** The project must hold no sandboxes, volumes, images, or snapshots.
+> - **Compatibility:** The default project cannot be deleted.
+> - **Effects:** The request also deletes the secrets and registry credentials of the project and revokes its API keys.
 
 **API:**
 
@@ -287,15 +285,17 @@ curl 'https://api.daytona.com/projects/PROJECT_ID' \
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project. The project must own no sandboxes, volumes, images, snapshots, or functions.
+> - **Prerequisites:** The project must hold no sandboxes, volumes, images, or snapshots.
+> - **Compatibility:** The default project cannot be deleted.
+> - **Effects:** The request also deletes the secrets and registry credentials of the project and revokes its API keys.
 
 ## Project budgets
 
-Project budgets are spending limits on everything that a project runs. A spending limit stops new usage once spend reaches it, so costs stay within a planned amount.
+Project budgets are spending limits on everything that a project runs. A spending limit stops new usage once spend reaches it, so costs stay within a planned amount. It bounds spend over a period, unlike a quota, which bounds how much of a resource is in use at one time.
 
-The budget of a project caps its spend in each calendar month, in UTC, at list price and before credits. When the month-to-date spend reaches the budget, the project is held until the start of the next month, or until the budget is raised above the spend or removed.
+The budget of a project is the amount that the project may spend in each budget period, across everything that it runs. Reaching it places the project on a hold, which stops new usage from adding to its spend.
 
-Set a budget to cap a project's monthly spend. A held project refuses to create, fork, start, or resume a sandbox, or to restore one from a snapshot. After the organization's grace period, running sandboxes end by kind; when that period would end after the hold lifts, no sandbox is ended that month. Spend is evaluated periodically and can lag usage by several minutes.
+Set a budget on each project whose spend must stop at a planned amount. The table shows what a hold does to the sandboxes that run in the project. Costs then stay close to the plan even when a workload runs longer than expected.
 
 | **Running sandbox** | **After the grace period**                                                                                                                         |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -305,11 +305,7 @@ Set a budget to cap a project's monthly spend. A held project refuses to create,
 
 ### Get a project budget
 
-Get a project budget to compare this month's spend with the monthly budget. A get reads the current state of a resource and changes nothing on the server.
-
-A get of a project budget returns the monthly budget and the spend evaluated so far this month, with the time of that evaluation. A project without a budget returns no limit and no spend.
-
-Get the budget to check how close a project is to its limit. The SDKs, and the API with an API key, read the budget of the project that the API key belongs to. Through the API key route, a recent change to the budget can take up to 30 seconds to appear.
+Get a project budget to compare the spend of the current period with the budget. A get reads the current state of a resource and changes nothing on the server.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
@@ -335,7 +331,7 @@ func main() {
 	}
 	defer client.Close()
 
-	budget, err := client.ProjectBudget(ctx)
+	budget, err := client.ProjectBudget(ctx) // [!code highlight] [!code word:ProjectBudget:1]
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -349,13 +345,14 @@ func main() {
 }
 ```
 
+> **Notes:**
+>
+> - **Compatibility:** The request works only on the project of the API key.
+> - **Effects:** The spend in the response lags usage by several minutes.
+
 ### Set a project budget
 
-Set a project budget to cap its monthly spend, or to replace the current one. A budget is an upper limit on spend over a set period, checked against the actual spend while it accrues.
-
-A set of a project budget takes effect at once against the spend evaluated so far this month. A budget at or below that spend holds the project, and a higher one releases an existing hold.
-
-Set or replace a budget from the dashboard or programmatically. The dashboard and the CLI take the amount in US dollars, and the API in US cents.
+Set a project budget to cap its spend, or to replace the current one. A budget is an upper limit on spend over a set period, checked against the actual spend while it accrues.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
@@ -372,11 +369,14 @@ daytona project budget set PROJECT_ID --monthly-usd 500
 
 | **Flag** | **Description** |
 | --- | --- |
-| `--monthly-usd` | Sets the monthly budget in US dollars.<br />**Required**<br />**Minimum:** `1.00`<br />**Maximum:** `1000000000`<br />**Format:** a dollar amount with at most two decimals<br />**Example:** `500` |
+| `[id\|name]` | Sets the project whose budget to set.<br />**Format:** a project ID or name |
+| `--monthly-usd` | Sets the monthly budget in US dollars.<br />**Required**<br />**Minimum:** `1.00`<br />**Maximum:** `1000000000`<br />**Format:** a dollar amount with at most two decimals |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires the Team or Enterprise [plan](../platform/billing.md#get-the-plan). The request requires a signed-in user token, not an API key.
+> - **Prerequisites:** The plan of the organization must include project budgets.
+> - **Limits:** A hold lasts until the next UTC month starts, unless the budget is raised or removed first. Spend is checked periodically, so a hold can start after the spend has passed the budget.
+> - **Effects:** Raising the budget above this month's spend releases the hold at once, and sandboxes that the hold stopped stay stopped.
 
 **API:**
 
@@ -390,24 +390,21 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/budget' \
 
 | **Field** | **Description** |
 | --- | --- |
-| `monthly_limit_cents` | Sets the monthly budget in US cents.<br />**Required**<br />**Minimum:** `100`<br />**Maximum:** `100000000000`<br />**Example:** `50000` |
+| `monthly_limit_cents` | Sets the monthly budget in US cents.<br />**Required**<br />**Minimum:** `100`<br />**Maximum:** `100000000000` |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires the Team or Enterprise [plan](../platform/billing.md#get-the-plan). The request requires a signed-in user token, not an API key.
+> - **Prerequisites:** The plan of the organization must include project budgets.
+> - **Limits:** A hold lasts until the next UTC month starts, unless the budget is raised or removed first. Spend is checked periodically, so a hold can start after the spend has passed the budget.
+> - **Effects:** Raising the budget above this month's spend releases the hold at once, and sandboxes that the hold stopped stay stopped.
 
 ### Remove a project budget
 
-Remove a project budget to stop capping the monthly spend of the project. A removal deletes the limit itself, so spend is no longer checked against it.
-
-A removal of a project budget releases a budget hold on the project, so new sandboxes can start again, and sandboxes that were already stopped stay stopped.
-
-Remove a budget from the dashboard or programmatically when the project no longer needs a monthly cap. Removal requires no plan, so an organization that has left the Team or Enterprise plan can still remove a budget that it had set earlier.
+Remove a project budget to stop capping the spend of the project. A removal deletes the limit itself, so spend is no longer checked against it.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
 3. Click **Remove budget**
-4. Click **Remove**
 
 **CLI:**
 
@@ -416,10 +413,13 @@ Remove a budget from the dashboard or programmatically when the project no longe
 daytona project budget remove PROJECT_ID
 ```
 
+| **Flag** | **Description** |
+| --- | --- |
+| `[id\|name]` | Sets the project whose budget to remove.<br />**Format:** a project ID or name |
+
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
-> - **Confirmation:** The command asks for confirmation at a terminal and requires --yes otherwise.
+> - **Effects:** The request releases the hold at once, and sandboxes that the hold stopped stay stopped.
 
 **API:**
 
@@ -431,27 +431,30 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/budget' \
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Effects:** The request releases the hold at once, and sandboxes that the hold stopped stay stopped.
 
 ## Lifecycle defaults
 
 Lifecycle defaults are the timeouts that a new sandbox receives when its create request leaves them out. They limit how long a sandbox runs or stays idle when its creator sets no limit.
 
-The lifecycle defaults of a project apply to the ephemeral Linux sandboxes created in it, and these timeouts always delete the sandbox when they expire. They are read only when a sandbox is created: each timeout the create request sets overrides the matching default, and saving new defaults never changes existing sandboxes. A macOS sandbox does not take the lifecycle defaults of its project: it always gets the platform defaults instead.
-
-Set lifecycle defaults so that sandboxes created without [timeouts](./linux-sandboxes.md#timeouts) still end on their own. Manage them from the project settings in the dashboard, or with the API.
-
 ### Get lifecycle defaults
 
 Get lifecycle defaults to see the timeouts that new sandboxes in a project receive. A default is the value that a setting takes when nothing sets it explicitly, and any explicit value overrides it.
 
-A get of the lifecycle defaults of a project returns the stored defaults and, for each sandbox type, the policy that a create request receives when it leaves the lifecycle settings out.
-
-Get the defaults to check them before you change them, or to find out why a new sandbox got its timeout. For each sandbox type, the effective policy names where its timeout comes from and whether the organization's timeout cap lowered it.
-
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
 3. Open the **Settings** tab
+
+**CLI:**
+
+```bash
+# The argument is optional; omit it to use the selected project
+daytona project lifecycle get PROJECT_ID
+```
+
+| **Flag** | **Description** |
+| --- | --- |
+| `[id\|name]` | Sets the project whose lifecycle defaults to show.<br />**Format:** a project ID or name |
 
 **API:**
 
@@ -460,7 +463,7 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/lifecycle-policy' \
   --header 'Authorization: Bearer YOUR_OIDC_TOKEN'
 ```
 
-The following response is abridged to the effective defaults of ephemeral Linux sandboxes and the platform defaults of macOS sandboxes. The full response also has the effective defaults of Windows and GPU sandboxes.
+The following response is abridged to the effective defaults of ephemeral Linux sandboxes and the platform defaults of macOS sandboxes. The full response also has the stored persistent defaults, and the effective defaults of persistent Linux sandboxes and of Windows and GPU sandboxes.
 
 **Response:**
 
@@ -471,35 +474,83 @@ The following response is abridged to the effective defaults of ephemeral Linux 
   },
   "effective": {
     "linux": {
-      "ephemeral": { "timeout_seconds": 1800, "on_timeout": "delete", "timeout_source": "project", "timeout_capped": false, "idle_timeout_seconds": 600, "on_idle_timeout": "delete" }
+      "ephemeral": { "timeout_seconds": 1800, "on_timeout": "delete", "timeout_source": "project", "timeout_capped": false, "idle_timeout_seconds": 600, "on_idle_timeout": "delete", "wake_on_request": false }
     },
     "macos": {
-      "ephemeral": { "timeout_seconds": null, "on_timeout": null, "timeout_source": "none", "timeout_capped": false, "idle_timeout_seconds": null, "on_idle_timeout": null },
-      "persistent": { "timeout_seconds": null, "on_timeout": null, "timeout_source": "none", "timeout_capped": false, "idle_timeout_seconds": null, "on_idle_timeout": null }
+      "ephemeral": { "timeout_seconds": null, "on_timeout": null, "timeout_source": "none", "timeout_capped": false, "idle_timeout_seconds": null, "on_idle_timeout": null, "wake_on_request": false },
+      "persistent": { "timeout_seconds": null, "on_timeout": null, "timeout_source": "none", "timeout_capped": false, "idle_timeout_seconds": null, "on_idle_timeout": null, "wake_on_request": false }
     }
   }
 }
 ```
 
-> **Notes:**
->
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+| **Response field** | **Description** |
+| --- | --- |
+| `policy.ephemeral.timeout_seconds` | Stored maximum lifetime of an ephemeral sandbox, in seconds.<br />**Optional**<br />**Value:** `null` for the platform default |
+| `policy.ephemeral.idle_timeout_seconds` | Stored idle time before an ephemeral sandbox is deleted, in seconds.<br />**Optional**<br />**Value:** `null` for no idle timeout |
+| `effective.linux.ephemeral.timeout_seconds` | Effective maximum lifetime of a new sandbox, in seconds.<br />**Optional**<br />**Value:** `null` for no maximum lifetime |
+| `effective.linux.ephemeral.on_timeout` | Effective action when the maximum lifetime elapses.<br />**Optional**<br />**Value:** `delete`, `stop`, or `pause` |
+| `effective.linux.ephemeral.timeout_source` | Source of the effective maximum lifetime.<br />**Value:** `project`, `platform`, or `none` |
+| `effective.linux.ephemeral.timeout_capped` | Flag that marks a project default lowered to the organization's timeout cap. |
+| `effective.linux.ephemeral.idle_timeout_seconds` | Effective idle time before on_idle_timeout fires, in seconds.<br />**Optional**<br />**Value:** `null` for no idle timeout |
+| `effective.linux.ephemeral.on_idle_timeout` | Effective action when the idle timeout elapses.<br />**Optional**<br />**Value:** `delete`, `stop`, or `pause` |
+| `effective.linux.ephemeral.wake_on_request` | Flag that marks a stopped sandbox that an incoming request may wake. |
+| `effective.macos.ephemeral.timeout_seconds` | Effective maximum lifetime of a new sandbox, in seconds.<br />**Optional**<br />**Value:** `null` for no maximum lifetime |
+| `effective.macos.ephemeral.on_timeout` | Effective action when the maximum lifetime elapses.<br />**Optional**<br />**Value:** `delete`, `stop`, or `pause` |
+| `effective.macos.ephemeral.timeout_source` | Source of the effective maximum lifetime.<br />**Value:** `project`, `platform`, or `none` |
+| `effective.macos.ephemeral.timeout_capped` | Flag that marks a project default lowered to the organization's timeout cap. |
+| `effective.macos.ephemeral.idle_timeout_seconds` | Effective idle time before on_idle_timeout fires, in seconds.<br />**Optional**<br />**Value:** `null` for no idle timeout |
+| `effective.macos.ephemeral.on_idle_timeout` | Effective action when the idle timeout elapses.<br />**Optional**<br />**Value:** `delete`, `stop`, or `pause` |
+| `effective.macos.ephemeral.wake_on_request` | Flag that marks a stopped sandbox that an incoming request may wake. |
+| `effective.macos.persistent.timeout_seconds` | Effective maximum lifetime of a new sandbox, in seconds.<br />**Optional**<br />**Value:** `null` for no maximum lifetime |
+| `effective.macos.persistent.on_timeout` | Effective action when the maximum lifetime elapses.<br />**Optional**<br />**Value:** `delete`, `stop`, or `pause` |
+| `effective.macos.persistent.timeout_source` | Source of the effective maximum lifetime.<br />**Value:** `project`, `platform`, or `none` |
+| `effective.macos.persistent.timeout_capped` | Flag that marks a project default lowered to the organization's timeout cap. |
+| `effective.macos.persistent.idle_timeout_seconds` | Effective idle time before on_idle_timeout fires, in seconds.<br />**Optional**<br />**Value:** `null` for no idle timeout |
+| `effective.macos.persistent.on_idle_timeout` | Effective action when the idle timeout elapses.<br />**Optional**<br />**Value:** `delete`, `stop`, or `pause` |
+| `effective.macos.persistent.wake_on_request` | Flag that marks a stopped sandbox that an incoming request may wake. |
 
 ### Update lifecycle defaults
 
 Update lifecycle defaults to change the timeouts that new sandboxes in a project receive. An update changes the stored settings of a resource without creating the resource again.
 
-An update of the lifecycle defaults of a project works on whole blocks, such as the block for ephemeral sandboxes, not on single timeouts. Each block is validated on its own.
-
-Update the defaults from the dashboard or the API when new sandboxes need different timeouts. Blocks are updated whole: an omitted block is kept, an empty value clears it, and a sent block replaces the stored one, so fields it omits are unset.
-
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
 3. Open the **Settings** tab
-4. Click the edit button of **Ephemeral sandboxes**
+4. Click the edit button of **Ephemeral sandboxes** or **Persistent sandboxes**
 5. Enter the **Timeout (seconds)**
-6. Enter the **Idle timeout (seconds)**
-7. Click **Save**
+6. Select the **Timeout action** of persistent sandboxes
+7. Enter the **Idle timeout (seconds)**
+8. Select the **Idle timeout action** of persistent sandboxes
+9. Select the **Wake on request** checkbox of persistent sandboxes
+10. Click **Save**
+
+**CLI:**
+
+```bash
+# The argument is optional; omit it to use the selected project
+daytona project lifecycle set PROJECT_ID \
+  --ephemeral-timeout 30m --ephemeral-idle-timeout 10m \
+  --persistent-timeout 2h --persistent-on-timeout pause --persistent-wake-on-request
+```
+
+| **Flag** | **Description** |
+| --- | --- |
+| `[id\|name]` | Sets the project whose lifecycle defaults to replace.<br />**Format:** a project ID or name |
+| `--clear-ephemeral` | Clears the stored defaults for ephemeral sandboxes. |
+| `--clear-persistent` | Clears the stored defaults for persistent sandboxes. |
+| `--ephemeral-idle-timeout` | Sets the time without activity before an ephemeral sandbox is deleted.<br />**Minimum:** `1m`<br />**Maximum:** `2147483647s`<br />**Format:** a Go duration in whole seconds |
+| `--ephemeral-timeout` | Sets how long an ephemeral sandbox runs before it is deleted.<br />**Minimum:** `1s`<br />**Maximum:** the organization's [timeout cap](./organizations.md#set-the-timeout-cap)<br />**Format:** a Go duration in whole seconds |
+| `--persistent-idle-timeout` | Sets the time without activity before --persistent-on-idle-timeout fires.<br />**Minimum:** `1m`<br />**Maximum:** `2147483647s`<br />**Format:** a Go duration in whole seconds<br />**Only with:** --persistent-on-idle-timeout |
+| `--persistent-on-idle-timeout` | Sets the action when --persistent-idle-timeout elapses.<br />**Value:** `delete`, `stop`, or `pause`<br />**Only with:** --persistent-idle-timeout |
+| `--persistent-on-timeout` | Sets the action when --persistent-timeout elapses.<br />**Default:** `pause`<br />**Value:** `delete`, `stop`, or `pause`<br />**Only with:** --persistent-timeout |
+| `--persistent-timeout` | Sets how long a persistent sandbox runs before --persistent-on-timeout fires.<br />**Minimum:** `1s`<br />**Maximum:** the organization's [timeout cap](./organizations.md#set-the-timeout-cap)<br />**Format:** a Go duration in whole seconds |
+| `--persistent-wake-on-request` | Wakes a stopped persistent sandbox when a toolbox, SSH, or private preview request reaches it.<br />**Default:** `false` |
+
+> **Notes:**
+>
+> - **Compatibility:** --clear-ephemeral and --clear-persistent cannot be set with another flag of the same block.
+> - **Effects:** The command replaces each block that its flags name, so set every field of the block that you want to keep. The new defaults reach only sandboxes created later.
 
 **API:**
 
@@ -509,35 +560,34 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/lifecycle-policy' \
   --header 'Content-Type: application/json' \
   --header 'Authorization: Bearer YOUR_OIDC_TOKEN' \
   --data '{
-    "ephemeral": { "timeout_seconds": 1800, "idle_timeout_seconds": 600 }
+    "ephemeral": { "timeout_seconds": 1800, "idle_timeout_seconds": 600 },
+    "persistent": { "timeout_seconds": 7200, "on_timeout": "pause", "wake_on_request": true }
   }'
 ```
 
 | **Field** | **Description** |
 | --- | --- |
-| `ephemeral` | Replaces the stored defaults for ephemeral sandboxes.<br />**Value:** `null` for no stored defaults<br />**Example:** `{"timeout_seconds": 1800, "idle_timeout_seconds": 600}` |
-| `ephemeral.timeout_seconds` | Sets how many seconds a sandbox runs before it is deleted.<br />**Minimum:** `1`<br />**Maximum:** the organization's [timeout cap](./organizations.md#set-the-timeout-cap)<br />**Value:** `null` for the platform default of `300`<br />**Example:** `1800` |
-| `ephemeral.idle_timeout_seconds` | Sets how many idle seconds pass before a sandbox is deleted.<br />**Minimum:** `60`<br />**Maximum:** `2147483647`<br />**Value:** `null` for no idle timeout<br />**Example:** `600` |
+| `ephemeral` | Replaces the stored defaults for ephemeral sandboxes.<br />**Value:** `null` for no stored defaults |
+| `ephemeral.timeout_seconds` | Sets how many seconds a sandbox runs before it is deleted.<br />**Minimum:** `1`<br />**Maximum:** the organization's [timeout cap](./organizations.md#set-the-timeout-cap)<br />**Value:** `null` for the platform default |
+| `ephemeral.idle_timeout_seconds` | Sets how many idle seconds pass before a sandbox is deleted.<br />**Minimum:** `60`<br />**Maximum:** `2147483647`<br />**Value:** `null` for no idle timeout |
+| `persistent` | Replaces the stored defaults for persistent sandboxes.<br />**Value:** `null` for no stored defaults |
+| `persistent.timeout_seconds` | Sets how many seconds a sandbox runs before on_timeout fires.<br />**Minimum:** `1`<br />**Maximum:** the organization's [timeout cap](./organizations.md#set-the-timeout-cap)<br />**Value:** `null` for the platform default |
+| `persistent.on_timeout` | Sets the action when the timeout elapses.<br />**Default:** `"pause"`<br />**Value:** `delete`, `stop`, or `pause`<br />**Only with:** persistent.timeout_seconds |
+| `persistent.idle_timeout_seconds` | Sets how many idle seconds pass before on_idle_timeout fires.<br />**Minimum:** `60`<br />**Maximum:** `2147483647`<br />**Value:** `null` for no idle timeout<br />**Only with:** persistent.on_idle_timeout |
+| `persistent.on_idle_timeout` | Sets the action when the idle timeout elapses.<br />**Value:** `delete`, `stop`, or `pause`<br />**Only with:** persistent.idle_timeout_seconds |
+| `persistent.wake_on_request` | Wakes a stopped sandbox when a request reaches it.<br />**Default:** `false` |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Effects:** The request replaces each block that it sends, so send every field of the block that you want to keep. The new defaults reach only sandboxes created later.
 
-## Sandbox limits
+## Project limits
 
-Sandbox limits cap the number of sandboxes that a group of users can run, and the number of images it can build, at one time. Each limit is a ceiling, not a reservation: reaching it refuses new work, but nothing is set aside.
+Project limits cap the number of sandboxes that a group of users can run, and the number of images it can build, at one time. Each limit is a ceiling, not a reservation: reaching it refuses new work, but nothing is set aside.
 
-The sandbox limits of a project count the sandboxes and image builds of that project alone. They apply together with the [organization limits](./limits.md#organization-limits): a sandbox or an image build starts only when it fits under both. A project without a limit of its own is bound only by the organization limit.
+### Get project limits
 
-Set sandbox limits to keep one project from using the whole allowance of the organization. Manage them from the project settings in the dashboard, or with the API. A project limit above the organization limit is stored but never binds. A stored limit takes effect only while limit enforcement is on, and a request over it then fails with an error that names the limit.
-
-### Get sandbox limits
-
-Get sandbox limits to see how many sandboxes a project may run and how many images it may build at once, and how many it uses now. A usage figure is the current count that a limit is checked against.
-
-A get of the sandbox limits of a project returns the concurrent, total, and persistent sandbox counts and the concurrent image build count, each with its limit and its usage. A limit of null means that the project has no limit of its own for that count, and the total and persistent limits are always null.
-
-Get the limits to check the remaining room before you create many sandboxes, or to find out why a create was refused. The concurrent, total, and image build counts are the same as in the [organization limits](./limits.md#organization-limits); an image build counts while it is queued or running. The persistent count holds persistent sandboxes, stopped and paused ones included.
+Get project limits to see how many sandboxes a project may run and how many images it may build at once, and how many it uses now. A usage figure is the current count that a limit is checked against.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
@@ -565,17 +615,24 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/limits' \
 }
 ```
 
+| **Response field** | **Description** |
+| --- | --- |
+| `sandboxes.concurrent.limit` | Number of sandboxes that the project may run at one time.<br />**Optional**<br />**Value:** `null` for no project limit |
+| `sandboxes.concurrent.usage` | Number of sandboxes that the project runs now. |
+| `sandboxes.total.limit` | Total sandbox limit of the project.<br />**Optional**<br />**Value:** `null` for no project limit |
+| `sandboxes.total.usage` | Number of sandboxes in the project. |
+| `sandboxes.persistent.limit` | Persistent sandbox limit of the project.<br />**Optional**<br />**Value:** `null` for no project limit |
+| `sandboxes.persistent.usage` | Number of persistent sandboxes in the project, stopped and paused ones included. |
+| `image_builds.concurrent.limit` | Number of image builds that the project may run at one time.<br />**Optional**<br />**Value:** `null` for no project limit |
+| `image_builds.concurrent.usage` | Number of image builds that the project runs now. |
+
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Effects:** A null limit means that the project has no limit of its own. The organization limits still apply, so a sandbox is created only when it fits under both.
 
-### Update sandbox limits
+### Update project limits
 
-Update sandbox limits to change how many sandboxes a project may run and how many images it may build at once. An update changes the stored settings of a resource without creating the resource again.
-
-An update of the sandbox limits of a project changes only the limits that it sends. Lowering a limit never stops a sandbox: the sandboxes that the project already has keep running.
-
-Update the limits from the dashboard or the API. Send an integer to set a limit, null to remove it, and leave a limit out to keep its stored value. A limit of 0 stops the project from starting any sandbox or image build that the limit counts.
+Update project limits to change how many sandboxes a project may run and how many images it may build at once. An update changes the stored settings of a resource without creating the resource again.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
@@ -597,28 +654,29 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/limits' \
 
 | **Field** | **Description** |
 | --- | --- |
-| `max_concurrent_builds` | Sets the number of image builds that the project may run at one time.<br />**Minimum:** `0`<br />**Maximum:** `2147483647`<br />**Value:** `null` for no project limit<br />**Example:** `2` |
-| `max_concurrent_vms` | Sets the number of sandboxes that the project may run at one time.<br />**Minimum:** `0`<br />**Maximum:** `2147483647`<br />**Value:** `null` for no project limit<br />**Example:** `20` |
+| `max_concurrent_builds` | Sets the number of image builds that the project may run at one time.<br />**Minimum:** `0`<br />**Maximum:** `2147483647`<br />**Value:** `null` for no project limit |
+| `max_concurrent_vms` | Sets the number of sandboxes that the project may run at one time.<br />**Minimum:** `0`<br />**Maximum:** `2147483647`<br />**Value:** `null` for no project limit |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Compatibility:** The total and persistent sandbox limits cannot be set on a project.
+> - **Effects:** A field left out keeps its stored value, and lowering a limit stops nothing that already runs.
+
+## Access
+
+Project access is the set of rules that decides which members of an organization can reach the resources of a project. Access control allows the callers that its rules name and refuses everyone else, so a resource stays closed to everyone by default.
+
+The access of a member to a project comes from their organization role and their project membership: the role decides what the member may do, and membership decides where. A project stays hidden from a member who has no access to it.
+
+Grant a member access to a project by adding them to its [members](#project-members). To let a program reach the project instead of a person, add a [service account](#project-service-accounts) to it. Each project then stays open only to the people and programs that its work needs.
 
 ## Project members
 
 Project members are the organization members who have been added to a project. A membership list names the users who belong to a group, and access checks read it to decide which users may reach the resources of the group.
 
-The members of a project are kept only for non-default projects, because the default project is open to every member of the organization. Organization admins are members of every project implicitly and do not need to be added to any project.
-
-Manage project members in the dashboard, with the CLI, or with the API to control who can access a project.
-
 ### List project members
 
 List project members to see who can access a project. A list reads the entries of a collection one page at a time and changes nothing on the server.
-
-A list of the members of a project holds the users who have been added to it and every organization admin. On the default project, it holds every organization member.
-
-List the members of a project before you add or remove one. The implicit flag is true for organization admins, who have access without a membership entry, and for every member of the default project. The members added most recently come first.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
@@ -629,9 +687,15 @@ List the members of a project before you add or remove one. The implicit flag is
 daytona project member list --project PROJECT_ID
 ```
 
+| **Flag** | **Description** |
+| --- | --- |
+| `--all` | Follows every page until the list is exhausted. |
+| `--cursor` | Continues from a previous page.<br />**Format:** the cursor that the previous page prints |
+| `--limit` | Sets the page size.<br />**Default:** `100`<br />**Minimum:** `1`<br />**Maximum:** `200` |
+
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Effects:** The list also holds the organization admins, marked implicit, and on the default project it holds every organization member.
 
 **API:**
 
@@ -639,6 +703,11 @@ daytona project member list --project PROJECT_ID
 curl 'https://api.daytona.com/projects/PROJECT_ID/members' \
   --header 'Authorization: Bearer YOUR_OIDC_TOKEN'
 ```
+
+| **Field** | **Description** |
+| --- | --- |
+| `cursor` | Continues from a previous page.<br />**Format:** the next_cursor of the previous page |
+| `limit` | Sets the page size.<br />**Default:** `100`<br />**Minimum:** `1`<br />**Maximum:** `200` |
 
 **Response:**
 
@@ -652,26 +721,27 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/members' \
       "implicit": false,
       "added_at": "2026-09-10T12:00:00Z"
     }
-  ]
+  ],
+  "next_cursor": null
 }
 ```
 
-| **Field** | **Description** |
+| **Response field** | **Description** |
 | --- | --- |
-| `cursor` | Continues from a previous page. |
-| `limit` | Sets the page size.<br />**Default:** `100`<br />**Minimum:** `1`<br />**Maximum:** `200` |
+| `members[].user_id` | ID of the member.<br />**Format:** a UUID |
+| `members[].email` | Email address of the member. |
+| `members[].name` | Display name of the member.<br />**Optional** |
+| `members[].implicit` | Flag that marks a membership that the member holds without being added. |
+| `members[].added_at` | Time when the member was added.<br />**Optional**<br />**Format:** an RFC 3339 timestamp<br />**Value:** `null` for an implicit membership |
+| `next_cursor` | Cursor of the next page.<br />**Optional**<br />**Value:** `null` for the last page |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Effects:** The list also holds the organization admins, marked implicit, and on the default project it holds every organization member.
 
 ### Add project members
 
 Add project members to give organization members access to a project. Membership in a group grants a user the access that the group holds, until the user is removed from it.
-
-An addition of members to a project is all or nothing: if one user cannot be added, none is added. Adding a user who is already a member changes nothing.
-
-Add one or more members in one request when they need the sandboxes and credentials of the project. The response lists only the users who were not members before.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
@@ -689,12 +759,13 @@ daytona project member add --bulk USER_ID_1,USER_ID_2 --project PROJECT_ID --org
 
 | **Flag** | **Description** |
 | --- | --- |
-| `<user>` | Sets the member to add.<br />**Format:** a user ID, email, or name<br />**Example:** `jane@example.com` |
-| `--bulk` | Adds several members in one request.<br />**Minimum:** 1 member<br />**Maximum:** 200 members<br />**Format:** a comma-separated list of user IDs, emails, or names<br />**Example:** `jane@example.com,john@example.com` |
+| `<user>` | Sets the member to add.<br />**Format:** a user ID, email, or name |
+| `--bulk` | Adds several members in one request.<br />**Minimum:** 1 member<br />**Maximum:** 200 members<br />**Format:** a comma-separated list of user IDs, emails, or names |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project. Each user must be a member of the organization.
+> - **Prerequisites:** Each user must be a member of the organization.
+> - **Compatibility:** The default project cannot take members, because every organization member can access it. The user argument cannot be set with --bulk.
 
 **API:**
 
@@ -706,33 +777,34 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/members' \
   --data '{ "user_ids": ["USER_ID_1", "USER_ID_2"] }'
 ```
 
+| **Field** | **Description** |
+| --- | --- |
+| `user_ids` | Sets the users to add.<br />**Required**<br />**Minimum:** 1 user ID<br />**Maximum:** 200 user IDs<br />**Format:** a list of user IDs |
+
 **Response:**
 
 ```json
 { "added_user_ids": ["USER_ID_1", "USER_ID_2"] }
 ```
 
-| **Field** | **Description** |
+| **Response field** | **Description** |
 | --- | --- |
-| `user_ids` | Sets the users to add.<br />**Required**<br />**Minimum:** 1 user ID<br />**Maximum:** 200 user IDs |
+| `added_user_ids` | IDs of the users that the request added.<br />**Format:** a list of UUIDs |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project. Each user must be a member of the organization.
+> - **Prerequisites:** Each user must be a member of the organization.
+> - **Compatibility:** The default project cannot take members, because every organization member can access it.
+> - **Effects:** The response lists only the users that the request added, and leaves out the users who were already members.
 
 ### Remove project members
 
 Remove a project member to take away their access to the project's resources. Removal from a group ends the access that the group granted to that user.
 
-A removal of a member from a project also revokes the API keys they minted in it, unless they are an organization admin; admins keep access through their role. The user stays a member of the organization and keeps the same organization roles.
-
-Remove a member from a project when they no longer need it. Members can also remove themselves, even when they are the last member, because admins can still reach the project.
-
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
 3. Open the actions of the member
 4. Click **Remove from project**
-5. Click **Remove**
 
 **CLI:**
 
@@ -740,10 +812,14 @@ Remove a member from a project when they no longer need it. Members can also rem
 daytona project member remove USER_ID --project PROJECT_ID --org ORG_ID
 ```
 
+| **Flag** | **Description** |
+| --- | --- |
+| `<user>` | Sets the member to remove.<br />**Required**<br />**Format:** a user ID, email, or name |
+
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project.
-> - **Confirmation:** The command asks for confirmation at a terminal and requires --yes otherwise.
+> - **Compatibility:** Members cannot be removed from the default project, because every organization member can access it.
+> - **Effects:** The request also revokes the API keys that the member created in the project, unless the member is an organization admin.
 
 **API:**
 
@@ -755,23 +831,16 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/members/USER_ID' \
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project.
+> - **Compatibility:** Members cannot be removed from the default project, because every organization member can access it.
+> - **Effects:** The request also revokes the API keys that the member created in the project, unless the member is an organization admin.
 
 ## Project service accounts
 
 Project service accounts are the [service accounts](./api-keys.md#service-accounts) that can hold API keys in a project. A service account is an identity for software rather than a person, and programs sign in as it with keys.
 
-A service account belongs to the organization and mints keys only in projects it has been added to. The default project is open to every service account, so it takes no additions or removals.
-
-Add a service account to a project before a program needs its [keys](./api-keys.md#create-a-service-account-key) there, and remove it when the program no longer does. Manage project service accounts in the dashboard, with the CLI, or with the API.
-
 ### List project service accounts
 
 List project service accounts to see which service accounts can hold API keys in a project. A list reads a collection page by page and changes nothing.
-
-A list of the service accounts of a non-default project holds every account that a member has added to it, with archived accounts included. On the default project, it holds every service account in the organization that has not been archived.
-
-List the service accounts of a project to check which programs can work in it. The newest entries come first, one page at a time, with a cursor to the next page.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
@@ -782,9 +851,15 @@ List the service accounts of a project to check which programs can work in it. T
 daytona project service-account list --project PROJECT_ID
 ```
 
+| **Flag** | **Description** |
+| --- | --- |
+| `--all` | Follows every page until the list is exhausted. |
+| `--cursor` | Continues from a previous page.<br />**Format:** the cursor that the previous page prints |
+| `--limit` | Sets the page size.<br />**Default:** `100`<br />**Minimum:** `1`<br />**Maximum:** `200` |
+
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Effects:** On the default project, the list holds every service account of the organization, marked implicit. On other projects, it also holds archived service accounts.
 
 **API:**
 
@@ -795,20 +870,16 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/service-accounts' \
 
 | **Field** | **Description** |
 | --- | --- |
-| `cursor` | Continues from a previous page. |
+| `cursor` | Continues from a previous page.<br />**Format:** the next_cursor of the previous page |
 | `limit` | Sets the page size.<br />**Default:** `100`<br />**Minimum:** `1`<br />**Maximum:** `200` |
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key.
+> - **Effects:** On the default project, the list holds every service account of the organization, marked implicit. On other projects, it also holds archived service accounts.
 
 ### Add project service accounts
 
 Add a service account to a project to let it hold API keys in that project. Adding an identity to a group lets the identity reach everything that the group holds.
-
-An addition of a service account to a project extends every permission the account holds to that project. Adding an account that is already in the project changes nothing.
-
-Add a service account before a program signs in as it to work in the project. Archived service accounts cannot be added, because they cannot acquire keys.
 
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
@@ -828,7 +899,8 @@ daytona project service-account add SERVICE_ACCOUNT_ID --project PROJECT_ID --or
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project. The service account must not be archived.
+> - **Prerequisites:** The service account must belong to the organization and must not be archived.
+> - **Compatibility:** The default project cannot take service accounts, because it is open to every service account of the organization.
 
 **API:**
 
@@ -846,21 +918,17 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/service-accounts' \
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project. The service account must not be archived.
+> - **Prerequisites:** The service account must belong to the organization and must not be archived.
+> - **Compatibility:** The default project cannot take service accounts, because it is open to every service account of the organization.
 
 ### Remove project service accounts
 
 Remove a service account from a project to end its access there. Removing an identity from a group cuts it off from everything that the group let it reach.
 
-A removal of a service account from a project revokes every API key it holds there. The service account itself stays in the organization and keeps its access to other projects.
-
-Remove a service account from a project when its programs no longer work there.
-
 1. Go to [Daytona Projects ↗](https://app.daytona.com/dashboard/projects)
 2. Click the project
 3. Open the actions of the service account
 4. Click **Remove from project**
-5. Click **Remove**
 
 **CLI:**
 
@@ -868,10 +936,14 @@ Remove a service account from a project when its programs no longer work there.
 daytona project service-account remove SERVICE_ACCOUNT_ID --project PROJECT_ID --org ORG_ID
 ```
 
+| **Flag** | **Description** |
+| --- | --- |
+| `<service-account>` | Sets the service account to remove.<br />**Required**<br />**Format:** a service account ID or name |
+
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project.
-> - **Confirmation:** The command asks for confirmation at a terminal and requires --yes otherwise.
+> - **Compatibility:** Service accounts cannot be removed from the default project, because it is open to every service account of the organization.
+> - **Effects:** The request also revokes the API keys that the service account holds in the project, and the service account itself stays.
 
 **API:**
 
@@ -883,15 +955,16 @@ curl 'https://api.daytona.com/projects/PROJECT_ID/service-accounts/SERVICE_ACCOU
 
 > **Notes:**
 >
-> - **Prerequisites:** The request requires a signed-in user token, not an API key. The project must not be the default project.
+> - **Compatibility:** Service accounts cannot be removed from the default project, because it is open to every service account of the organization.
+> - **Effects:** The request also revokes the API keys that the service account holds in the project, and the service account itself stays.
 
 ## Project secrets and registries
 
-Project secrets and registries are the credentials that a project stores for its sandboxes: [secrets](./secrets.md) for the external services that sandbox code calls, and [registry credentials](./registries.md) for the private registries that sandbox images come from. A stored credential stays apart from the code and images that use it, so neither of them has to contain it.
+Project secrets and registries are the credentials that a project stores for its sandboxes. [Secrets](./secrets.md) serve the external services that sandbox code calls, and [registry credentials](./registries.md) the private registries that sandbox images come from. A stored credential stays out of the code and images that use it.
 
-Secrets and registry credentials belong to a project and are deleted together with it, and only a credential that acts in that same project can manage them.
+Secrets and registry credentials belong to the project that stores them, like its sandboxes and API keys. No read returns the secret part of a credential after it is stored, not even to its creator.
 
-Manage them with a project API key, or with the access token from [exchanging a token](./api-keys.md#exchange-a-token) for that project. The CLI uses the selected project's credential after you sign in.
+Store a secret or a registry credential in the project whose sandboxes use it, and manage it on its own page. A project never sees the credentials of another, so a credential that two projects need is stored in each of them.
 
 ## Permissions
 
@@ -901,12 +974,12 @@ Changing a lifecycle default whose action is delete also requires the permission
 
 | **Permission**               | **Grants**                                                                          |
 | ---------------------------- | ----------------------------------------------------------------------------------- |
-| **`read:projects`**          | List and get projects, their lifecycle defaults, and their sandbox limits           |
-| **`write:projects`**         | Create and rename projects and change their lifecycle defaults and sandbox limits   |
+| **`read:projects`**          | List and get projects, their lifecycle defaults, and their project limits           |
+| **`write:projects`**         | Create and rename projects and change their lifecycle defaults and project limits   |
 | **`delete:projects`**        | Delete projects                                                                     |
 | **`read:budgets`**           | Get project budgets                                                                 |
 | **`write:budgets`**          | Set and remove project budgets                                                      |
-| **`read:spending`**          | Get the budget of the project of the API key or access token                        |
+| **`read:spending`**          | Get the budget of the project of the API key or access token, and the [spending](../platform/billing.md#spending) of the project of the API key |
 | **`read:members`**           | List project members                                                                |
 | **`write:members`**          | Add and remove project members                                                      |
 | **`read:service_accounts`**  | List project service accounts                                                       |

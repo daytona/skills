@@ -1,0 +1,20 @@
+{
+  "name": "daytona",
+  "displayName": "Daytona",
+  "version": "1.1.0",
+  "description": "Run code in isolated Daytona cloud sandboxes from Cursor. Includes the hosted Daytona MCP server for sandbox lifecycle, commands, processes, files, and preview links, and a skill for building with the Daytona SDKs, CLI, and API.",
+  "author": {
+    "name": "Daytona",
+    "url": "https://www.daytona.com"
+  },
+  "homepage": "https://www.daytona.com/docs/mcp",
+  "repository": "https://github.com/daytona/skills",
+  "license": "Apache-2.0",
+  "keywords": ["daytona", "sandbox", "sandboxes", "cloud-sandbox", "code-execution", "mcp", "skill", "sdk"],
+  "logo": "assets/logo.svg",
+  "mcpServers": {
+    "daytona": {
+      "url": "https://mcp.daytona.com/mcp"
+    }
+  }
+}

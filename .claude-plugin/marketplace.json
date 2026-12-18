@@ -1,16 +1,21 @@
 {
   "name": "daytona",
   "owner": {
-    "name": "Daytona"
+    "name": "Daytona",
+    "url": "https://www.daytona.com"
   },
   "metadata": {
-    "description": "Creates and manages isolated cloud sandboxes (secure code execution environments with dedicated runtimes) on the Daytona platform"
+    "description": "Daytona plugins for coding agents"
   },
   "plugins": [
     {
       "name": "daytona",
-      "source": ".",
-      "description": "Creates and manages isolated cloud sandboxes (secure code execution environments with dedicated runtimes) on the Daytona platform"
+      "displayName": "Daytona",
+      "source": "./",
+      "description": "Run code in isolated Daytona cloud sandboxes: the hosted Daytona MCP server plus a skill for the Daytona SDKs, CLI, and API.",
+      "version": "1.1.0",
+      "category": "development",
+      "homepage": "https://www.daytona.com/docs/mcp"
     }
   ]
 }

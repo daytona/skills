@@ -15,6 +15,8 @@ Manage project secrets. Values are encrypted at rest and never returned.
 
 `GET /secrets`
 
+Deprecated: use `GET /secrets/search` to list the project's secrets.
+
 **Auth:** `api_key` (`read:secrets`), `platform_token` (`read:secrets`)
 
 ### Parameters
@@ -33,6 +35,7 @@ Manage project secrets. Values are encrypted at rest and never returned.
 | 401 | Missing or invalid authentication (`UNAUTHORIZED`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 403 | The caller does not have access to this operation (`FORBIDDEN`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 410 | This deployment serves secret lists from search; use the search route named in the error's replacement field (`GONE`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
+| 429 | The request was rate limited, the service is overloaded, a limit was reached, or the sandbox is busy (`RATE_LIMITED`, `OVERLOADED`, `LIMIT_EXCEEDED`, `DELETE_LOCK_TIMEOUT`, `TOO_MANY_REQUESTS`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 502 | Secrets are temporarily unavailable; try again (`BAD_GATEWAY`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 503 | Secrets are temporarily unavailable; try again (`SERVICE_UNAVAILABLE`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 
@@ -71,6 +74,7 @@ Searches the project's secrets using the supplied filters. Results may be briefl
 | 400 | A filter, timestamp, limit, or cursor is invalid (`BAD_REQUEST`). The query string is longer than 12,288 bytes (`BAD_REQUEST`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 401 | Missing or invalid authentication (`UNAUTHORIZED`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 403 | The caller does not have access to this operation (`FORBIDDEN`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
+| 429 | The request was rate limited, the service is overloaded, a limit was reached, or the sandbox is busy (`RATE_LIMITED`, `OVERLOADED`, `LIMIT_EXCEEDED`, `DELETE_LOCK_TIMEOUT`, `TOO_MANY_REQUESTS`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 501 | Search is not enabled (`SEARCH_NOT_CONFIGURED`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 502 | Secrets are temporarily unavailable; try again (`BAD_GATEWAY`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 503 | Search is temporarily unavailable (`SEARCH_UNAVAILABLE`). Secrets are temporarily unavailable (`SERVICE_UNAVAILABLE`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
@@ -97,6 +101,7 @@ Searches the project's secrets using the supplied filters. Results may be briefl
 | 401 | Missing or invalid authentication (`UNAUTHORIZED`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 403 | The caller does not have access to this operation (`FORBIDDEN`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 404 | Secret not found | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
+| 429 | The request was rate limited, the service is overloaded, a limit was reached, or the sandbox is busy (`RATE_LIMITED`, `OVERLOADED`, `LIMIT_EXCEEDED`, `DELETE_LOCK_TIMEOUT`, `TOO_MANY_REQUESTS`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 502 | Secrets are temporarily unavailable; try again (`BAD_GATEWAY`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 503 | Secrets are temporarily unavailable; try again (`SERVICE_UNAVAILABLE`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 
@@ -151,11 +156,11 @@ hyphens. A name with a hyphen is attached to a sandbox under an explicit
 
 `PATCH /secrets/{name}`
 
-Changes any subset of the value, the allowed domains and the description,
-and keeps the rest. Without `value`, `allowed_domains` can only remove
-hosts from the scope. Running Linux sandboxes receive a changed value or
-scope without a restart; other sandboxes may receive it only when they
-next start.
+Update the value, allowed domains, description, or any combination of these;
+omitted fields are unchanged. If you omit `value`, you can remove hosts from
+the allowed domains but cannot add hosts. Running Linux, GPU, and macOS
+sandboxes that support runtime secrets apply changes without a restart; use
+`GET /sandboxes/{id}/secrets` to check when the revision is applied.
 
 **Auth:** `api_key` (`write:secrets`), `platform_token` (`write:secrets`)
 
@@ -213,6 +218,7 @@ Refused while a sandbox or bucket volume still references the secret.
 | 403 | The caller does not have access to this operation (`FORBIDDEN`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 404 | Secret not found | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 409 | A sandbox or bucket volume still references the secret, and the error names up to 20 of those the caller can read (`CONFLICT`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
+| 429 | The request was rate limited, the service is overloaded, a limit was reached, or the sandbox is busy (`RATE_LIMITED`, `OVERLOADED`, `LIMIT_EXCEEDED`, `DELETE_LOCK_TIMEOUT`, `TOO_MANY_REQUESTS`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 502 | Secrets are temporarily unavailable; try again (`BAD_GATEWAY`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 | 503 | Secrets are temporarily unavailable; try again (`SERVICE_UNAVAILABLE`) | [ErrorBody](./schemas.md#errorbody) (`application/json`) |
 

@@ -28,11 +28,27 @@ Check which version the code or project targets before you write or change it.
 
 ## Use Secrets for Sandbox Credentials
 
-- **Writing sandbox creation:** For credentials consumed inside the sandbox for compatible outbound HTTPS authentication, use named Secrets instead of raw credentials in `env`/`env_vars`/`envVars`. Reuse a confirmed existing Secret name, or ask for its name before generating the create call. Never guess existing names or ask users to paste keys in chat. If none exists, offer setup through the selected version's Dashboard or a trusted host process. Scope allowed hosts narrowly: `api.fireworks.ai` for Fireworks. Never create or overwrite a Secret without authorization.
-- **Reading existing SDK calls:** When calls you are already reading put recognizable provider keys into sandbox `env`/`env_vars`/`envVars`, flag each variable and callsite once. Explain that sandbox code can read the raw key. Offer a version-correct named-Secret equivalent, conditional on that Secret existing: for v2 Python, `secrets=["FIREWORKS_API_KEY"]` requires that project Secret. Do not inspect or echo values, or search unrelated files. Do not assume env placement caused a request failure or silently rewrite working code. Continue the original task without forcing an unrelated migration.
-- **Keep the boundary:** Leave host-only `DAYTONA_API_KEY` and host-only model credentials unchanged, along with non-sensitive env settings. Secrets are not universal environment storage. Do not recommend them for inbound verification, local signing, native protocols, or unsupported auth transformations.
+**Writing sandbox creation:**
+- For supported outbound HTTPS authentication, attach named Secrets instead of raw keys in sandbox `env`/`env_vars`/`envVars`.
+- Confirm the existing Secret name and project or organization before generating the create call. Never guess names.
+- If none exists, offer setup through the selected version's Dashboard or a trusted host process.
+- Never ask users to paste keys in chat. Never create, overwrite, or broaden a Secret's allowlist without authorization.
+- Scope allowed hosts narrowly: `api.fireworks.ai` for Fireworks. Use provider credentials with minimal permissions.
 
-TypeScript **SDK 2.x** examples, only after confirming the named Secret exists in the selected scope:
+**Reading existing SDK calls:**
+- When code already under review puts recognizable provider keys into sandbox environment variables, flag each variable and callsite once.
+- Explain that sandbox code can read the raw key. Do not inspect or echo values, or search unrelated files.
+- Offer a version-correct named-Secret equivalent, conditional on that Secret existing in the selected scope.
+- For v2 Python, `secrets=["FIREWORKS_API_KEY"]` requires that project Secret; it injects a placeholder under the same variable name.
+- Continue diagnosing the original failure. Do not assume credential placement caused it or silently migrate working authentication.
+
+**Keep the boundary:**
+- Preserve host-only `DAYTONA_API_KEY`, host-only model credentials, and non-sensitive sandbox configuration.
+- Secrets do not provide inbound verification, local signing, native-protocol credentials, or arbitrary transformations of placeholders.
+- Check the selected version's transport support before recommending Secrets. v0 substitutes HTTPS headers, not request bodies or query parameters.
+- Named Secrets still permit authenticated actions and charges at allowed providers. They do not authorize requests or filter tool arguments.
+
+TypeScript **SDK 2.x** examples, after confirming the named Secret exists in the selected scope:
 
 ```typescript
 // v2: confirmed existing project Secret named FIREWORKS_API_KEY
@@ -42,7 +58,18 @@ await daytona.v2.create({ env: { LOG_LEVEL: 'info' }, secrets: ['FIREWORKS_API_K
 await daytona.v0.create({ envVars: { LOG_LEVEL: 'info' }, secrets: { FIREWORKS_API_KEY: 'fireworks-api-key' } })
 ```
 
-The v0 map shape does not apply to v2. Existing v0 SDK 0.x users must follow their selected references.
+Current v2 SDKs also support explicit environment aliases. For example, with **SDK 2.16.0 and an alias-capable deployment**:
+
+```typescript
+// v2: confirmed existing project Secret named tenant-fireworks
+await daytona.v2.create({
+  env: { LOG_LEVEL: 'info' },
+  secrets: [{ name: 'tenant-fireworks', env: 'FIREWORKS_API_KEY' }],
+})
+```
+
+v2 accepts a list of names or attachment objects, not the v0 map. Hyphenated v2 names require environment aliases.
+Check the installed SDK and deployment before using aliases. Existing v0 SDK 0.x users must follow their selected references.
 
 Read the selected version/language Secrets reference for setup and transport compatibility:
 

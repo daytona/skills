@@ -2,11 +2,11 @@
 
 Stream logs as they are being produced, while the process is still running.
 
-Log streaming is the live delivery of the output of a process in a sandbox, such as a build, a test run, or a server, to a reader outside the sandbox while the process still runs. The reader follows long-running work as it happens instead of waiting for it to exit, and an agent can react to an error as soon as the process prints it, without polling for new output.
+Log streaming is the live delivery of the output of a process in a sandbox, such as a build or a server, to a reader outside the sandbox. The reader follows long-running work as it happens instead of waiting for it to exit.
 
-Daytona records the output of every process it starts in a sandbox and keeps it within retention limits. A client streams the output while the process runs, or reads the output kept so far. A client that disconnects resumes where it left off, unless retention has discarded output it missed.
+Daytona records the output of every process that it starts in a sandbox as a log, which grows while the process runs. A reader sees each part of that output with the time it was written. Each log belongs to one process in one sandbox.
 
-Use streaming for long-running or background commands, such as builds, tests, training runs, and servers, and read the existing logs when you need only the current output. For entrypoint log streaming, see [entrypoint process](./process-execution.md#entrypoint-process). To stream logs while sending input to a running command, see [execute interactive commands](./process-execution.md#execute-interactive-commands) in process execution.
+Use log streaming to follow builds and servers while they run, and read the stored logs when only the output so far matters. To stream logs while you send input to a command, see [execute interactive commands](./process-execution.md#execute-interactive-commands), and for the program that a sandbox starts with, see [entrypoint process](./process-execution.md#entrypoint-process).
 
 ## Contents
 
@@ -21,23 +21,19 @@ Use streaming for long-running or background commands, such as builds, tests, tr
 
 Log streaming gives an application the output of a process while it still runs.
 
-- **Live output in a UI.** Build, test, or training output appears in a web application as the process writes it. Each frame carries a timestamp, so the UI shows when the output was written. A PTY process sends its merged terminal output on one channel, escape sequences included.
+- **Live output in a UI.** Build, test, or training output appears in a web application as the process writes it. Each frame carries a timestamp, so the UI shows when the output was written.
 
-- **Agent feedback.** An agent reads the output of a long command as it arrives and stops the command early on an error. A stream sends new output as it is written and ends once the process exits. Its state event reports the exit code, signal, and reason of the process.
+- **Agent feedback.** An agent reads the output of a long command as it arrives and stops the command early on an error. A stream sends new output as it is written and ends once the process exits.
 
-- **Reconnects.** A client that loses its connection resumes from its last cursor. No frame is delivered twice, and no retained frame is missed. An SSE client sends the ID of the last event it received, and the daemon uses that ID as the cursor.
+- **Reconnects.** A client that loses its connection resumes from its last cursor.
 
-- **Server logs.** The output of a background web server or worker is followed for as long as the process runs. When the server writes nothing, the daemon sends a keepalive every 15 seconds. The CLI follows the logs until the process exits, then exits with the exit code of the process. If the CLI timeout passes first, the CLI stops following and the process keeps running.
+- **Server logs.** The output of a background web server or worker is followed for as long as the process runs.
 
-- **Error handling.** Stdout and stderr arrive on separate channels, so an application handles errors apart from regular output. Order is kept within a channel, not across channels. With table output, the CLI writes stderr and error frames to its standard error and the other frames to its standard output.
+- **Error handling.** Stdout and stderr arrive on separate channels, so an application handles errors apart from regular output. An agent reads the error channel on its own to find why a command failed.
 
 ## Stream logs
 
 Stream logs to receive the output of a process as it is written. A log stream is a connection that stays open and carries each new piece of output to the reader until the program ends.
-
-A log stream of a sandbox process first replays the retained output, then carries new output as the process writes it. The stream ends once the process exits and all of its output is delivered.
-
-Stream logs to follow builds, tests, and servers while they run. A stream replays the retained output from the beginning, or from a cursor when you [resume a stream](#resume-a-stream). While the process is silent, the daemon sends a keepalive every 15 seconds.
 
 **main.go:**
 
@@ -72,7 +68,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	for event, err := range handle.StreamLogs(ctx, nil) {
+	for event, err := range handle.StreamLogs(ctx, nil) { // [!code highlight] [!code word:StreamLogs:1]
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -85,15 +81,12 @@ func main() {
 
 > **Notes:**
 >
-> - **Recovery:** StreamLogs() does not reopen a dropped connection, so [resume](#resume-a-stream) from the cursor of the last event. If retention has removed that position, the stream yields a warning event and continues from the oldest frame still kept.
+> - **Effects:** The stream ends after the eof event, once the process has exited and every frame is delivered.
+> - **Recovery:** If the stream ends before the eof event, start it again from the cursor of the last event, as [Resume a stream](#resume-a-stream) shows.
 
 ### Stream events
 
 Stream events are the typed messages that a server sends over an open connection, each with a name and a payload. A server-sent event also carries an ID that a client sends back to resume.
-
-An event of a log stream in a sandbox carries either the output of the process or a change to the process or to the stream itself.
-
-Handle the events of a log stream by type. Each event carries a cursor, also sent as the event ID, so a client can resume after any event. A stream ends after its end event or its error event.
 
 | **Event**     | **Payload**                                                              | **Meaning**                                                                                                                                |
 | ------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -136,7 +129,7 @@ func main() {
 	}
 
 	// The iterator returns after the eof event; a stream error is returned as err
-	for event, err := range handle.StreamLogs(ctx, nil) {
+	for event, err := range handle.StreamLogs(ctx, nil) { // [!code highlight] [!code word:StreamLogs:1]
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -154,17 +147,9 @@ func main() {
 }
 ```
 
-> **Notes:**
->
-> - **Results:** The stream ends after the eof event.
-
 ### Resume a stream
 
 Resume a stream to continue reading after a dropped connection. A cursor marks a position in a log, and a reader that keeps the cursor of the last item it read can start again right after it.
-
-A resumed log stream in a sandbox starts strictly after its cursor, so no frame arrives twice.
-
-Resume a stream from the cursor of the last event processed. An SSE client that reconnects sends the ID of the last event it received, and the daemon uses it in place of the cursor. If [log retention](#log-retention) evicted the position, the stream warns and continues from the oldest retained frame.
 
 **main.go:**
 
@@ -204,7 +189,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		lastCursor = frame.Cursor
+		lastCursor = frame.Cursor // [!code highlight] [!code word:frame.Cursor:1]
 		fmt.Print(frame.Data)
 		if strings.HasPrefix(frame.Data, "Step 3") {
 			break
@@ -212,7 +197,7 @@ func main() {
 	}
 
 	// Resume strictly after the last frame seen
-	for frame, err := range handle.Logs(ctx, &daytona.ProcessLogsOptions{Cursor: lastCursor}) {
+	for frame, err := range handle.Logs(ctx, &daytona.ProcessLogsOptions{Cursor: lastCursor}) { // [!code highlight] [!code word:Cursor\: lastCursor:1]
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -227,15 +212,11 @@ func main() {
 
 > **Notes:**
 >
-> - **Clients:** Logs() yields only the frames of the stream; use StreamLogs() to also receive its state, warning, and eof events.
+> - **Effects:** If log retention removed the position of the cursor, the stream continues from the oldest retained frame. `handle.Logs` yields only frames, so use `handle.StreamLogs` to receive the warning event.
 
 ## Retrieve all existing logs
 
 Retrieve all existing logs to read the output that a process has written up to now. A log read returns what is stored at the moment of the request, unlike a stream, which waits for more.
-
-A log read in a sandbox returns one page of retained process output and does not wait for more.
-
-Retrieve the existing logs when you need the current output and not a live feed, for example after a command exits. Output longer than one page needs [pagination](#paginate-logs). A read without a cursor starts at the first frame the process wrote, which [log retention](#log-retention) can evict.
 
 **main.go:**
 
@@ -273,7 +254,7 @@ func main() {
 	}
 
 	// Logs produced up to the current point in time
-	page, err := handle.LogPage(ctx, nil)
+	page, err := handle.LogPage(ctx, nil) // [!code highlight] [!code word:LogPage:1]
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -285,20 +266,11 @@ func main() {
 
 | **Parameter** | **Description** |
 | ------------- | --------------- |
-| `Limit` | Sets the maximum number of frames on the page.<br />**Default:** `1000`<br />**Value:** `1` to `5000`, with larger values clamped to `5000`<br />**Example:** `500` |
-
-> **Notes:**
->
-> - **Polling:** A read without a cursor starts at the first frame the process wrote, which [log retention](#log-retention) can evict.
-> - **Clients:** In Go, LogPage() reads one page of the existing logs, and Logs() follows the stream.
+| `Limit` | Sets the maximum number of frames on the page.<br />**Default:** `0`<br />**Minimum:** `0`<br />**Maximum:** `5000`<br />**Value:** `0` for the server default of 1000 frames |
 
 ### Paginate logs
 
 Paginate logs to read long output in parts. Pagination splits a long result into pages, and each page names the position where the next page starts.
-
-A page of logs in a sandbox holds consecutive frames and says whether it is the last page.
-
-Paginate logs when output exceeds one page. Pass the next cursor of a page to read the next page. A page is last when the process has exited and no frame follows it. An empty page without that mark means the read has caught up, and a running process can produce more.
 
 **main.go:**
 
@@ -340,13 +312,13 @@ func main() {
 	cursor := ""
 	pages := 0
 	for {
-		page, err := handle.LogPage(ctx, &daytona.ProcessLogsOptions{Cursor: cursor, Limit: 500})
+		page, err := handle.LogPage(ctx, &daytona.ProcessLogsOptions{Cursor: cursor, Limit: 500}) // [!code highlight] [!code word:LogPage:1]
 		if err != nil {
 			log.Fatal(err)
 		}
 		frames = append(frames, page.Items...)
 		pages++
-		cursor = page.NextCursor
+		cursor = page.NextCursor // [!code highlight] [!code word:NextCursor:1]
 		if page.EOF {
 			break
 		}
@@ -364,21 +336,17 @@ func main() {
 
 | **Parameter** | **Description** |
 | ------------- | --------------- |
-| `Cursor` | Starts the page strictly after this cursor. A read from an evicted position fails with an error that names the oldest retained position, and a stream warns and continues from there.<br />**Default:** the first frame, and the read fails the same way once that frame is evicted |
-| `Limit` | Sets the maximum number of frames on the page.<br />**Default:** `1000`<br />**Value:** `1` to `5000`, with larger values clamped to `5000`<br />**Example:** `500` |
+| `Cursor` | Starts the page strictly after this cursor.<br />**Default:** the first frame |
+| `Limit` | Sets the maximum number of frames on the page.<br />**Default:** `0`<br />**Minimum:** `0`<br />**Maximum:** `5000`<br />**Value:** `0` for the server default of 1000 frames |
 
 > **Notes:**
 >
-> - **Limits:** A [frame](#log-frames) holds up to 64 KiB of output, so one frame can hold many lines.
-> - **Polling:** While the process runs, an empty page means the read caught up; read on from the next cursor.
+> - **Effects:** While the process runs, a page can hold no frames and eof stays false, so read again later from the same cursor.
+> - **Recovery:** If the read fails because log retention removed the position of the cursor, read again from the first available cursor that the failure reports.
 
 ### Binary output
 
 Binary output is output that is not text, such as compressed data or images, and it can hold byte sequences that are not valid UTF-8. Base64 encodes any bytes as text, so binary data can travel in a text format such as JSON without change.
-
-The output of a process in a sandbox is kept as raw bytes, and the encoding chosen for a read decides in which form those bytes reach the client.
-
-Read binary output in base64 to get it without loss. The default text encoding replaces bytes that are not valid UTF-8. Base64 encoding returns the raw bytes of each frame as standard base64 with padding. In the CLI, use JSON output with base64, because table output is not binary-safe.
 
 **main.go:**
 
@@ -415,7 +383,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	page, err := handle.LogPage(ctx, &daytona.ProcessLogsOptions{Encoding: daytona.LogEncodingBase64})
+	page, err := handle.LogPage(ctx, &daytona.ProcessLogsOptions{Encoding: daytona.LogEncodingBase64}) // [!code highlight] [!code word:LogEncodingBase64:1]
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -436,21 +404,21 @@ func main() {
 
 | **Parameter** | **Description** |
 | ------------- | --------------- |
-| `Encoding`    | Sets the encoding of the frame data.<br />**Default:** `daytona.LogEncodingText`<br />**Value:** `daytona.LogEncodingText` or `daytona.LogEncodingBase64`<br />**Example:** `daytona.LogEncodingBase64` |
+| `Encoding`    | Sets the encoding of the frame data.<br />**Default:** `daytona.LogEncodingText`<br />**Value:** `daytona.LogEncodingText`, with bytes that are not valid UTF-8 as U+FFFD, or `daytona.LogEncodingBase64` |
 
 ## Log frames
 
 A log frame is a chunk of output that a reader takes from a program's output stream in one read. A frame is not a line, because one read can return part of a line or many lines.
 
-A log frame in a sandbox carries output from one channel of a process, with its log position.
+A log frame of a sandbox process is one chunk of output from one of its channels, in the order the process wrote it. Each frame marks its own place in the log, so a reader knows where it left off.
 
-Read frames by channel to handle errors apart from regular output, and join the data of consecutive frames to rebuild lines. A frame holds up to 64 KiB of output, as the daemon read it from the process. Fast output puts many lines in one frame, and a line can span two frames.
+Read frames by channel to handle errors apart from regular output, and join the data of consecutive frames to rebuild lines. Your application then shows the output as the program wrote it, line by line.
 
 | **Field**       | **Description**                                                                                                          |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `cursor`    | Opaque position of this frame. Pass it as `cursor` to read strictly after this frame. `""` and `start` mean the beginning. |
 | `channel`   | Which stream the frame came from. See the channel table below.                                                           |
-| `data`      | The payload, as UTF-8 text or as a standard base64 string with padding when `encoding` is `base64`.                     |
+| `data`      | The payload, at most 64 KiB of output, as UTF-8 text or as a standard base64 string with padding when `encoding` is `base64`.                     |
 | `timestamp` | When the daemon recorded the frame, in Unix milliseconds. The SDKs name this field `timestamp_ms` (Python), `timestampMs` (TypeScript), and `Timestamp` (Go, as a time.Time). |
 
 | **Channel**   | **Emitted by**                                                                            | **Content**                                                                                                                                     |
@@ -466,10 +434,6 @@ Read frames by channel to handle errors apart from regular output, and join the 
 ## Log retention
 
 Log retention is the set of rules that decide how long a sandbox keeps the output of a program and how much of the output it keeps. Output outside those rules is removed.
-
-The log retention of a sandbox process has two parts. A policy set at process start decides how long the record and logs stay. A size cap, independent of the policy, limits the amount kept.
-
-Set the retention policy of each process when the process starts, and read or save the output of the process before the daemon evicts it. The daemon keeps up to 8 MiB of output per process, and output beyond that limit evicts the oldest output of the same process. It keeps up to 256 MiB in total per sandbox, and a sweep every minute evicts the oldest output beyond it, from exited processes first and then from running processes.
 
 | **Policy**          | **Default for**                                                                            | **Behavior**                                                                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -506,10 +470,10 @@ func main() {
 	}
 
 	// Keep the logs of an unnamed process until Delete(); the process writes 16 MiB
-	handle, err := sandbox.Process().Start(ctx,
-		"echo first; sleep 2; yes 0123456789abcdef | head -c 16777216",
-		&daytona.ProcessStartOptions{KeepLogs: daytona.ProcessKeepLogsUntilCleanup},
-	)
+	handle, err := sandbox.Process().Start(ctx, // [!code highlight]
+		"echo first; sleep 2; yes 0123456789abcdef | head -c 16777216", // [!code highlight]
+		&daytona.ProcessStartOptions{KeepLogs: daytona.ProcessKeepLogsUntilCleanup}, // [!code highlight] [!code word:KeepLogs\::1]
+	) // [!code highlight]
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -523,13 +487,13 @@ func main() {
 		log.Fatal(err)
 	}
 
-	page, err := handle.LogPage(ctx, &daytona.ProcessLogsOptions{Cursor: savedCursor})
+	page, err := handle.LogPage(ctx, &daytona.ProcessLogsOptions{Cursor: savedCursor}) // [!code highlight] [!code word:LogPage:1]
 	var expired *daytona.Error
-	if errors.Is(err, daytona.ErrCursorExpired) && errors.As(err, &expired) {
+	if errors.Is(err, daytona.ErrCursorExpired) && errors.As(err, &expired) { // [!code highlight] [!code word:ErrCursorExpired:1]
 		// The position was evicted; restart from the oldest retained frame
-		oldest := expired.Details.FirstAvailableCursor
+		oldest := expired.Details.FirstAvailableCursor // [!code highlight] [!code word:FirstAvailableCursor:1]
 		fmt.Printf("%s was evicted, reading from %s\n", savedCursor, oldest)
-		page, err = handle.LogPage(ctx, &daytona.ProcessLogsOptions{Cursor: oldest})
+		page, err = handle.LogPage(ctx, &daytona.ProcessLogsOptions{Cursor: oldest}) // [!code highlight] [!code word:LogPage:1]
 	}
 	if err != nil {
 		log.Fatal(err)
@@ -543,18 +507,18 @@ func main() {
 
 | **Parameter** | **Description** |
 | ------------- | --------------- |
-| `Cursor` | Starts the page strictly after this cursor. A read from an evicted position fails with an error that names the oldest retained position, and a stream warns and continues from there.<br />**Default:** the first frame, and the read fails the same way once that frame is evicted |
-| `KeepLogs`    | Sets how long the sandbox keeps the process record and its log.<br />**Default:** `daytona.ProcessKeepLogsOnExitTTL`<br />**Value:** `daytona.ProcessKeepLogsUntilCleanup`, `daytona.ProcessKeepLogsOnExitTTL`, or `daytona.ProcessKeepLogsNone`<br />**Example:** `daytona.ProcessKeepLogsUntilCleanup` |
+| `Cursor` | Starts the page strictly after this cursor.<br />**Default:** the first frame |
+| `KeepLogs`    | Sets how long the sandbox keeps the process record and its log.<br />**Default:** `daytona.ProcessKeepLogsOnExitTTL`<br />**Value:** `daytona.ProcessKeepLogsUntilCleanup`, `daytona.ProcessKeepLogsOnExitTTL`, or `daytona.ProcessKeepLogsNone` |
 
 > **Notes:**
 >
-> - **Lifetime:** The record of a process started with until_cleanup stays until the process is deleted.
+> - **Limits:** Log retention keeps at most the newest 8 MiB of output per process and 256 MiB across the processes of a sandbox, and removes the oldest frames first.
 
 ## Permissions
 
 Log streaming runs through the toolbox of a sandbox. Access is governed by one project permission, which you can grant to an [organization role](./organizations.md#roles) or an [API key](./api-keys.md).
 
-A [sandbox access token](./sandboxes.md#create-an-access-token) with the toolbox:exec operation grants the same access to a single sandbox, without an API key. The sandbox read permission alone does not grant toolbox access.
+A [sandbox access token](./operations.md#create-an-access-token) with the toolbox:exec operation grants the same access to a single sandbox, without an API key. The sandbox read permission alone does not grant toolbox access.
 
 | **Permission**        | **Grants**                   |
 | --------------------- | ---------------------------- |
