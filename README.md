@@ -114,6 +114,7 @@ Add query parameters to the server URL:
 | --- | --- |
 | `?project=<project-id>` | Work in another project of the organization you signed in to. |
 | `?api_writes=1` | Also offer `daytona_api_write`, for general Daytona API writes. Sandbox create, exec and delete work without it. |
+| `?sandbox=<sandbox-id>` | Limit the tools to one sandbox of the project. The agent cannot create or delete sandboxes or call the API. Cannot be combined with `api_writes`. |
 
 For example: `https://mcp.daytona.com/mcp?project=<project-id>`.
 
