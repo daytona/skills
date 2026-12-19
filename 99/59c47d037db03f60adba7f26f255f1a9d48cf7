@@ -1,0 +1,66 @@
+skills/daytona/references/daytona-v0/README.md
+  h_01c298f83ac5bd 16-21
+skills/daytona/references/daytona-v0/go-sdk/getting-started.md
+  h_01c298f83ac5bd 44
+skills/daytona/references/daytona-v0/go-sdk/network-limits.md
+  h_01c298f83ac5bd 371-388,392-399,465
+skills/daytona/references/daytona-v0/go-sdk/preview.md
+  h_01c298f83ac5bd 30,57,71,96,107-108,117,123
+skills/daytona/references/daytona-v0/go-sdk/ssh-access.md
+  h_01c298f83ac5bd 31
+skills/daytona/references/daytona-v0/java-sdk/getting-started.md
+  h_01c298f83ac5bd 44
+skills/daytona/references/daytona-v0/java-sdk/network-limits.md
+  h_01c298f83ac5bd 308-325,329-336,402
+skills/daytona/references/daytona-v0/java-sdk/preview.md
+  h_01c298f83ac5bd 30,49,63,73,84-85,94,100
+skills/daytona/references/daytona-v0/java-sdk/ssh-access.md
+  h_01c298f83ac5bd 31
+skills/daytona/references/daytona-v0/platform/custom-preview-proxy.md
+  h_01c298f83ac5bd 81,96,110
+skills/daytona/references/daytona-v0/platform/web-terminal.md
+  h_01c298f83ac5bd 33
+skills/daytona/references/daytona-v0/python-sdk/getting-started.md
+  h_01c298f83ac5bd 43
+skills/daytona/references/daytona-v0/python-sdk/network-limits.md
+  h_01c298f83ac5bd 305-322,326-333,399
+skills/daytona/references/daytona-v0/python-sdk/preview.md
+  h_01c298f83ac5bd 29,61,75,99,110-111,120,126
+skills/daytona/references/daytona-v0/python-sdk/ssh-access.md
+  h_01c298f83ac5bd 31
+skills/daytona/references/daytona-v0/ruby-sdk/getting-started.md
+  h_01c298f83ac5bd 44
+skills/daytona/references/daytona-v0/ruby-sdk/network-limits.md
+  h_01c298f83ac5bd 312-329,333-340,406
+skills/daytona/references/daytona-v0/ruby-sdk/preview.md
+  h_01c298f83ac5bd 30,55,69,86,97-98,107,113
+skills/daytona/references/daytona-v0/ruby-sdk/ssh-access.md
+  h_01c298f83ac5bd 31
+skills/daytona/references/daytona-v0/typescript-sdk/getting-started.md
+  h_01c298f83ac5bd 44
+skills/daytona/references/daytona-v0/typescript-sdk/network-limits.md
+  h_01c298f83ac5bd 304-321,325-332,398
+skills/daytona/references/daytona-v0/typescript-sdk/preview.md
+  h_01c298f83ac5bd 30,60,74,97,108-109,118,124
+skills/daytona/references/daytona-v0/typescript-sdk/ssh-access.md
+  h_01c298f83ac5bd 31
+skills/daytona/references/daytona-v2/README.md
+  h_01c298f83ac5bd 18-23
+skills/daytona/references/daytona-v2/go-sdk/quickstart.md
+  h_01c298f83ac5bd 35
+skills/daytona/references/daytona-v2/python-sdk/quickstart.md
+  h_01c298f83ac5bd 35
+skills/daytona/references/daytona-v2/typescript-sdk/quickstart.md
+  h_01c298f83ac5bd 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9959c47d037db03f60adba7f26f255f1a9d48cf7",
+  "prompts": {},
+  "humans": {
+    "h_01c298f83ac5bd": {
+      "author": "Juraj Stefanic <jurajstefanic@outlook.com>"
+    }
+  }
+}
