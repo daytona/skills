@@ -1,0 +1,14 @@
+skills/daytona/references/daytona-v2/README.md
+  h_01c298f83ac5bd 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "47c79ff288192c22653f1d67ca306af2ba04e59f",
+  "prompts": {},
+  "humans": {
+    "h_01c298f83ac5bd": {
+      "author": "Juraj Stefanic <jurajstefanic@outlook.com>"
+    }
+  }
+}
