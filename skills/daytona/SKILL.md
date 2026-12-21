@@ -29,9 +29,10 @@ Check which version the code or project targets before you write or change it.
 Sandbox code can read raw keys in `env`, `env_vars`, or `envVars`. For outbound HTTPS, prefer a named Secret. Keep `DAYTONA_API_KEY` on the host and ordinary settings like `LOG_LEVEL` in the sandbox environment.
 
 - **Check fit:** v0 substitutes placeholders in HTTPS headers only. v2 also covers the request line and body. Send placeholders unchanged. Secrets cannot sign requests or authenticate non-HTTP protocols.
-- **Before migrating**, warn that any v2 Secret routes all traffic on ports 80 and 443 through the proxy. This breaks HTTP/2-only clients (such as gRPC) and clients that pin the server certificate.
+- **Before migrating**, warn that attaching a v2 Secret routes all sandbox traffic on ports 80 and 443 through the proxy. This breaks HTTP/2-only clients (such as gRPC) and clients that pin the server certificate.
 - **New code:** assume the Secret has the variable's name and say so. If missing, direct the user to the Dashboard or, on v2, `daytona secret set`. Allow only the required host, such as `api.example.com`. Never ask for the value in chat. Never create or overwrite a Secret, or broaden its allowlist, without permission.
-- **Existing code:** flag a raw key once by variable name at the call site without reading its value. Suggest a compatible Secret and continue the original task. Do not assume the key caused the failure or rewrite authentication unasked.
+- **Existing code:** flag a raw key once by variable name at the call site without reading its value. Suggest a compatible Secret only if it exists in the selected v2 project or v0 organization. Continue the task without assuming the key caused the failure or rewriting authentication unasked.
+- **v2 aliases:** a hyphenated Secret name requires `{ name, env }`. Use this form only when both the SDK and deployment support aliases.
 
 ```typescript
 // v2: project Secret by name, or an alias for a different variable name
