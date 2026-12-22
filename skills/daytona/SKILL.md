@@ -28,11 +28,12 @@ Check which version the code or project targets before you write or change it.
 
 Sandbox code can read raw keys in `env`, `env_vars`, or `envVars`. For outbound HTTPS, prefer a named Secret. Keep `DAYTONA_API_KEY` on the host and ordinary settings like `LOG_LEVEL` in the sandbox environment.
 
-- **Check fit:** v0 substitutes placeholders in HTTPS headers only. v2 also covers the request line and body. Send placeholders unchanged. Secrets cannot sign requests or authenticate non-HTTP protocols.
+- **Check fit:** v0 substitutes placeholders in HTTPS headers only, through `HTTP(S)_PROXY` (Node.js needs `NODE_USE_ENV_PROXY=1`). v2 also covers the request line and body. Send placeholders unchanged. Secrets cannot sign requests or authenticate non-HTTP protocols.
 - **Before migrating**, warn that attaching a v2 Secret routes all sandbox traffic on ports 80 and 443 through the proxy. This breaks HTTP/2-only clients (such as gRPC) and clients that pin the server certificate.
-- **New code:** assume the Secret has the variable's name and say so. If missing, direct the user to the Dashboard or, on v2, `daytona secret set`. Allow only the required host, such as `api.example.com`. Never ask for the value in chat. Never create or overwrite a Secret, or broaden its allowlist, without permission.
-- **Existing code:** flag a raw key once by variable name at the call site without reading its value. Suggest a compatible Secret only if it exists in the selected v2 project or v0 organization. Continue the task without assuming the key caused the failure or rewriting authentication unasked.
-- **v2 aliases:** a hyphenated Secret name requires `{ name, env }`. Use this form only when both the SDK and deployment support aliases.
+- **New code:** use the Secret name the user or code gives. Otherwise default to the variable's name and say the user can change it. A different name is mapped: v0 map value, v2 `{ name, env }`. If missing, direct the user to the Dashboard or, on v2, `daytona secret set`. Allow only the required host, such as `api.example.com`. Never ask for the value in chat. Never create or overwrite a Secret, or broaden its allowlist, without permission.
+- **Existing code:** flag a raw key once by variable name at the call site without reading its value, and offer the named-Secret equivalent, which needs that Secret in the selected v2 project or v0 organization. Continue the task without assuming the key caused the failure or rewriting authentication unasked.
+- **v2 aliases:** use `{ name, env }` when the Secret name differs from the variable; a hyphenated name requires it.
+- **Permissions:** creating a Secret needs `manage:secrets` (v0) or `write:secrets` (v2). Attaching needs `write:sandboxes`, plus `read:secrets` on v2; an older v2 key without it gets `403`.
 
 ```typescript
 // v2: project Secret by name, or an alias for a different variable name
