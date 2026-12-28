@@ -1,0 +1,440 @@
+skills/daytona/references/daytona-v0/api/README.md
+  h_01c298f83ac5bd 53,71,115,117,123-127,139-142,195,223,225,228-229,232
+skills/daytona/references/daytona-v0/api/audit.md
+  h_01c298f83ac5bd 27
+skills/daytona/references/daytona-v0/api/docker-registry.md
+  h_01c298f83ac5bd 47-48,118-119
+skills/daytona/references/daytona-v0/api/jobs.md
+  h_01c298f83ac5bd 3-11,74-93
+skills/daytona/references/daytona-v0/api/object-storage.md
+  h_01c298f83ac5bd 12
+skills/daytona/references/daytona-v0/api/organizations.md
+  h_01c298f83ac5bd 21,326-339,376-378,723-725,775-777
+skills/daytona/references/daytona-v0/api/runners.md
+  h_01c298f83ac5bd 10,12,18-22,64,98-111,130-147,205,207,214,220,224,226,243,245-247,260-352,368,374
+skills/daytona/references/daytona-v0/api/sandbox.md
+  h_01c298f83ac5bd 16-19,136,141,143,269,283,335-438,486-487,536,852,1009
+skills/daytona/references/daytona-v0/api/users.md
+  h_01c298f83ac5bd 8,42-64
+skills/daytona/references/daytona-v0/cli.md
+  h_01c298f83ac5bd 95-96,138-139
+skills/daytona/references/daytona-v0/go-sdk/README.md
+  h_01c298f83ac5bd 103
+skills/daytona/references/daytona-v0/go-sdk/authentication.md
+  h_01c298f83ac5bd 36,38,50,52-58,85,143
+skills/daytona/references/daytona-v0/go-sdk/computer-use-guide.md
+  h_01c298f83ac5bd 25,287,586,604,611,649
+skills/daytona/references/daytona-v0/go-sdk/daytona.md
+  h_01c298f83ac5bd 126-143,145-146,148,150-154,156-163,166-173,177-178,180,182,184-185,187-195,197-199,201,203-208,211-223,225,227-233,235-242,245-255,261,263-264,266-276,278-281,284-286,289-290,292-296,298,300-302,304-329,331-344,346-350,352,354-368,370,374-408,410-414,416,509,591,639,650,714,725,746,748,787,829,957,964,1005,1014,1025,1057,1068,1079,1090,1103,1138,1204,1299,1323,1424,1628,1679,1712,1806,1808,1814,2118,2152,2340,2680,2734,2738,2761,2765,2908,2947,2964,3096,3129,3158,3176,3196,3228,3260,3301,3372,3399,3473,3508,3519,3559,3590,3601,3638,3649,3734,3784,4173,4175,4238,4301,4303,4426,4443,4462,4541,4570,4670,4803,4805,4816,4837,4880,4906,4938,5123,5156,5259,5406,5425,5446,5467,5610,5612,5627,5636,5645,5650,5659,5736,5824,5840,5919,5953,6114,6158,6202,6408,6444,6455,6587,6620
+skills/daytona/references/daytona-v0/go-sdk/declarative-builder.md
+  h_01c298f83ac5bd 16
+skills/daytona/references/daytona-v0/go-sdk/errors.md
+  h_01c298f83ac5bd 68-81,83-107,345
+skills/daytona/references/daytona-v0/go-sdk/getting-started.md
+  h_01c298f83ac5bd 9,11,13,15-18,25,27,29,31,33,35-39,41,43,45,48-50,52,55-56,59,65-67,69,73-89,95-108
+skills/daytona/references/daytona-v0/go-sdk/git-operations.md
+  h_01c298f83ac5bd 25
+skills/daytona/references/daytona-v0/go-sdk/gpu-sandboxes.md
+  h_01c298f83ac5bd 68-70,100-103,141-144,178-181,408
+skills/daytona/references/daytona-v0/go-sdk/isolation.md
+  h_01c298f83ac5bd 10
+skills/daytona/references/daytona-v0/go-sdk/linux-sandboxes.md
+  h_01c298f83ac5bd 60-61,84-87,89-91,123,138-140,166-170,172-174,210,581,596,605,652,666,671,710,715
+skills/daytona/references/daytona-v0/go-sdk/mount-external-storage.md
+  h_01c298f83ac5bd 29,948,1134,1366,1463,1599
+skills/daytona/references/daytona-v0/go-sdk/network-limits.md
+  h_01c298f83ac5bd 278
+skills/daytona/references/daytona-v0/go-sdk/options.md
+  h_01c298f83ac5bd 115,128-136,138-140,142-145,147-163,165-175,177-209,215
+skills/daytona/references/daytona-v0/go-sdk/preview.md
+  h_01c298f83ac5bd 22,51,87,118
+skills/daytona/references/daytona-v0/go-sdk/process-code-execution.md
+  h_01c298f83ac5bd 273-274,283-288,291-310,312
+skills/daytona/references/daytona-v0/go-sdk/regions.md
+  h_01c298f83ac5bd 63
+skills/daytona/references/daytona-v0/go-sdk/sandboxes.md
+  h_01c298f83ac5bd 26-27,62-64,90-92,125-128,231-233,288-290,319,330-334,336-338,376-378,405-407,431,485-488,525-527,657-659,817-818,833,951,1028,1060,1065,1102,1121,1150,1154,1209,1214,1231,1236,1260,1264,1301,1306,1365,1367
+skills/daytona/references/daytona-v0/go-sdk/snapshots.md
+  h_01c298f83ac5bd 46,48,128,132,239,283,298,405,414,422,436,454,519,526,566,595,613,631,695
+skills/daytona/references/daytona-v0/go-sdk/ssh-access.md
+  h_01c298f83ac5bd 11,13
+skills/daytona/references/daytona-v0/go-sdk/types.md
+  h_01c298f83ac5bd 64-111,165,431,765
+skills/daytona/references/daytona-v0/go-sdk/upgrade-to-v2.md
+  h_01c298f83ac5bd 33,55,65,131-132,194,203,212-215,316
+skills/daytona/references/daytona-v0/go-sdk/vnc-access.md
+  h_01c298f83ac5bd 14,25,29,32
+skills/daytona/references/daytona-v0/go-sdk/volumes.md
+  h_01c298f83ac5bd 40,42,230
+skills/daytona/references/daytona-v0/go-sdk/vpn-connections.md
+  h_01c298f83ac5bd 23,26,60-61,132,454,485-487
+skills/daytona/references/daytona-v0/go-sdk/warm-pools.md
+  h_01c298f83ac5bd 27,54,109-110,127
+skills/daytona/references/daytona-v0/go-sdk/windows-sandboxes.md
+  h_01c298f83ac5bd 28,59-61,87-89,92-94,379-380,412,425,430
+skills/daytona/references/daytona-v0/java-sdk/README.md
+  h_01c298f83ac5bd 102
+skills/daytona/references/daytona-v0/java-sdk/authentication.md
+  h_01c298f83ac5bd 36,38,50,52-58,85,143
+skills/daytona/references/daytona-v0/java-sdk/computer-use-guide.md
+  h_01c298f83ac5bd 25,224,446,464,471,500
+skills/daytona/references/daytona-v0/java-sdk/declarative-builder.md
+  h_01c298f83ac5bd 16,176-177
+skills/daytona/references/daytona-v0/java-sdk/getting-started.md
+  h_01c298f83ac5bd 9,11,13,15-18,25,27,29,31,33,35-39,41,43,45,48-50,52,54,56,60,64,66,72,76,85,97-110
+skills/daytona/references/daytona-v0/java-sdk/git-operations.md
+  h_01c298f83ac5bd 25
+skills/daytona/references/daytona-v0/java-sdk/gpu-sandboxes.md
+  h_01c298f83ac5bd 68-70,94-97,132-135,166-169,382
+skills/daytona/references/daytona-v0/java-sdk/isolation.md
+  h_01c298f83ac5bd 10
+skills/daytona/references/daytona-v0/java-sdk/linux-sandboxes.md
+  h_01c298f83ac5bd 60-61,81-84,86-88,114,129-131,154-158,160-162,188,476,491,500,547,557,562,601,606
+skills/daytona/references/daytona-v0/java-sdk/mount-external-storage.md
+  h_01c298f83ac5bd 29,752,889,1071,1142,1238
+skills/daytona/references/daytona-v0/java-sdk/network-limits.md
+  h_01c298f83ac5bd 221
+skills/daytona/references/daytona-v0/java-sdk/preview.md
+  h_01c298f83ac5bd 22,45,73,89
+skills/daytona/references/daytona-v0/java-sdk/regions.md
+  h_01c298f83ac5bd 62
+skills/daytona/references/daytona-v0/java-sdk/sandboxes.md
+  h_01c298f83ac5bd 26-27,60-62,85-87,118-121,193-195,233-235,264,275-279,281-283,311-313,336-338,359,407-410,445-447,564-566,687-688,703,812,889,918,923,960,975,1000,1004,1068,1073,1102,1107,1143,1147,1179,1184,1259,1261
+skills/daytona/references/daytona-v0/java-sdk/snapshots.md
+  h_01c298f83ac5bd 46,48,125,129,236,268,283,372,381,389,403,421,486,493,533,561,575,593,656
+skills/daytona/references/daytona-v0/java-sdk/ssh-access.md
+  h_01c298f83ac5bd 11,13
+skills/daytona/references/daytona-v0/java-sdk/upgrade-to-v2.md
+  h_01c298f83ac5bd 33,55,65,131-132,194,203,212-215,316
+skills/daytona/references/daytona-v0/java-sdk/vnc-access.md
+  h_01c298f83ac5bd 14,25,29,32
+skills/daytona/references/daytona-v0/java-sdk/volumes.md
+  h_01c298f83ac5bd 40,42,169
+skills/daytona/references/daytona-v0/java-sdk/vpn-connections.md
+  h_01c298f83ac5bd 23,26,60-61,132,454,485-487
+skills/daytona/references/daytona-v0/java-sdk/warm-pools.md
+  h_01c298f83ac5bd 27,54,89-90,103
+skills/daytona/references/daytona-v0/java-sdk/windows-sandboxes.md
+  h_01c298f83ac5bd 28,59-61,84-86,89-91,324-325,357,366,371
+skills/daytona/references/daytona-v0/platform/acceptable-use.md
+  h_01c298f83ac5bd 16
+skills/daytona/references/daytona-v0/platform/api-keys.md
+  h_01c298f83ac5bd 22,24,27-29,117,163,166
+skills/daytona/references/daytona-v0/platform/architecture.md
+  h_01c298f83ac5bd 65
+skills/daytona/references/daytona-v0/platform/billing.md
+  h_01c298f83ac5bd 38,51,64,73,84,93,110,169
+skills/daytona/references/daytona-v0/platform/bring-your-own-compute.md
+  h_01c298f83ac5bd 14,29,35,94,100,122
+skills/daytona/references/daytona-v0/platform/limits.md
+  h_01c298f83ac5bd 156,159,163-168
+skills/daytona/references/daytona-v0/platform/linked-accounts.md
+  h_01c298f83ac5bd 10,16
+skills/daytona/references/daytona-v0/platform/mcp.md
+  h_01c298f83ac5bd 91
+skills/daytona/references/daytona-v0/platform/organizations.md
+  h_01c298f83ac5bd 21,41,45,48,92-94,111-113,231,254-255,271-272,318,337,339,367-368,391-392
+skills/daytona/references/daytona-v0/platform/otel-collection.md
+  h_01c298f83ac5bd 23,381,410
+skills/daytona/references/daytona-v0/platform/playground.md
+  h_01c298f83ac5bd 35,72
+skills/daytona/references/daytona-v0/platform/sso.md
+  h_01c298f83ac5bd 17,26,48,105,157,226,417,452-453,476
+skills/daytona/references/daytona-v0/platform/web-terminal.md
+  h_01c298f83ac5bd 89
+skills/daytona/references/daytona-v0/platform/webhooks.md
+  h_01c298f83ac5bd 32,70-71,78,85,87,89,96,98
+skills/daytona/references/daytona-v0/python-sdk/README.md
+  h_01c298f83ac5bd 135,203
+skills/daytona/references/daytona-v0/python-sdk/authentication.md
+  h_01c298f83ac5bd 35,37,49,51-57,84,137
+skills/daytona/references/daytona-v0/python-sdk/computer-use-guide.md
+  h_01c298f83ac5bd 24,241,474,492,499,526
+skills/daytona/references/daytona-v0/python-sdk/declarative-builder.md
+  h_01c298f83ac5bd 15
+skills/daytona/references/daytona-v0/python-sdk/getting-started.md
+  h_01c298f83ac5bd 2,4,6,8-11,18,20,22,24,26,28-32,34,36,38,41-43,45,47,49-52,54,56-58,62,65,67,77-90
+skills/daytona/references/daytona-v0/python-sdk/git-operations.md
+  h_01c298f83ac5bd 41
+skills/daytona/references/daytona-v0/python-sdk/gpu-sandboxes.md
+  h_01c298f83ac5bd 67-69,89-92,120-123,147-150,328
+skills/daytona/references/daytona-v0/python-sdk/isolation.md
+  h_01c298f83ac5bd 9
+skills/daytona/references/daytona-v0/python-sdk/linux-sandboxes.md
+  h_01c298f83ac5bd 59-60,74-77,79-81,104,119-121,136-140,142-144,172,413,428,437,484,494,499,538,543
+skills/daytona/references/daytona-v0/python-sdk/mount-external-storage.md
+  h_01c298f83ac5bd 28,717,838,1011,1075,1155
+skills/daytona/references/daytona-v0/python-sdk/network-limits.md
+  h_01c298f83ac5bd 233
+skills/daytona/references/daytona-v0/python-sdk/preview.md
+  h_01c298f83ac5bd 21,44,85,115
+skills/daytona/references/daytona-v0/python-sdk/regions.md
+  h_01c298f83ac5bd 51
+skills/daytona/references/daytona-v0/python-sdk/sandboxes.md
+  h_01c298f83ac5bd 25-26,53-55,74-76,103-106,161-163,194-196,214,225-229,231-233,263-265,280-282,299,343-346,374-376,475-477,582-583,598,718,795,827,832,878,893,918,922,978,983,1004,1009,1037,1041,1065,1070,1132,1134
+skills/daytona/references/daytona-v0/python-sdk/snapshots.md
+  h_01c298f83ac5bd 45,47,120,124,231,263,278,356,365,373,387,405,470,477,517,545,559,577,640
+skills/daytona/references/daytona-v0/python-sdk/ssh-access.md
+  h_01c298f83ac5bd 21,23
+skills/daytona/references/daytona-v0/python-sdk/upgrade-to-v2.md
+  h_01c298f83ac5bd 32,54,64,168-169,259,268,277-280,390
+skills/daytona/references/daytona-v0/python-sdk/vnc-access.md
+  h_01c298f83ac5bd 13,24,28,31
+skills/daytona/references/daytona-v0/python-sdk/volumes.md
+  h_01c298f83ac5bd 39,41,160
+skills/daytona/references/daytona-v0/python-sdk/vpn-connections.md
+  h_01c298f83ac5bd 22,25,168-169,306,628,816-818
+skills/daytona/references/daytona-v0/python-sdk/warm-pools.md
+  h_01c298f83ac5bd 26,53,80-81,94
+skills/daytona/references/daytona-v0/python-sdk/windows-sandboxes.md
+  h_01c298f83ac5bd 27,58-60,75-77,80-82,276-277,309,318,323
+skills/daytona/references/daytona-v0/ruby-sdk/README.md
+  h_01c298f83ac5bd 89,128
+skills/daytona/references/daytona-v0/ruby-sdk/authentication.md
+  h_01c298f83ac5bd 36,38,50,52-58,85,142
+skills/daytona/references/daytona-v0/ruby-sdk/computer-use-guide.md
+  h_01c298f83ac5bd 25,243,466,484,491,515
+skills/daytona/references/daytona-v0/ruby-sdk/declarative-builder.md
+  h_01c298f83ac5bd 16
+skills/daytona/references/daytona-v0/ruby-sdk/getting-started.md
+  h_01c298f83ac5bd 2,4,6,8-11,18,20,22,24,26,28-32,34,36,38,41-43,45,51,56,66-79
+skills/daytona/references/daytona-v0/ruby-sdk/git-operations.md
+  h_01c298f83ac5bd 25
+skills/daytona/references/daytona-v0/ruby-sdk/gpu-sandboxes.md
+  h_01c298f83ac5bd 68-70,89-92,119-122,145-148,323
+skills/daytona/references/daytona-v0/ruby-sdk/isolation.md
+  h_01c298f83ac5bd 10
+skills/daytona/references/daytona-v0/ruby-sdk/linux-sandboxes.md
+  h_01c298f83ac5bd 60-61,75-78,80-82,104,119-121,137-141,143-145,168,404,419,428,475,485,490,529,534
+skills/daytona/references/daytona-v0/ruby-sdk/mount-external-storage.md
+  h_01c298f83ac5bd 29,688,805,974,1034,1110
+skills/daytona/references/daytona-v0/ruby-sdk/network-limits.md
+  h_01c298f83ac5bd 225
+skills/daytona/references/daytona-v0/ruby-sdk/preview.md
+  h_01c298f83ac5bd 22,45,79,105
+skills/daytona/references/daytona-v0/ruby-sdk/regions.md
+  h_01c298f83ac5bd 56
+skills/daytona/references/daytona-v0/ruby-sdk/sandbox-nodes.md
+  h_01c298f83ac5bd 54
+skills/daytona/references/daytona-v0/ruby-sdk/sandboxes.md
+  h_01c298f83ac5bd 26-27,54-56,74-76,102-105,168-170,199-201,218,229-233,235-237,262-264,282-284,300,343-346,373-375,471-473,576-577,592,710,787,819,824,871,886,911,915,971,976,997,1002,1030,1034,1058,1063,1125,1127
+skills/daytona/references/daytona-v0/ruby-sdk/snapshots.md
+  h_01c298f83ac5bd 46,48,120,124,231,262,277,354,363,371,385,403,468,475,515,543,557,575,638
+skills/daytona/references/daytona-v0/ruby-sdk/ssh-access.md
+  h_01c298f83ac5bd 22,24
+skills/daytona/references/daytona-v0/ruby-sdk/upgrade-to-v2.md
+  h_01c298f83ac5bd 33,55,65,131-132,194,203,212-215,316
+skills/daytona/references/daytona-v0/ruby-sdk/vnc-access.md
+  h_01c298f83ac5bd 14,25,29,32
+skills/daytona/references/daytona-v0/ruby-sdk/volumes.md
+  h_01c298f83ac5bd 40,42,149
+skills/daytona/references/daytona-v0/ruby-sdk/vpn-connections.md
+  h_01c298f83ac5bd 23,26,60-61,132,454,485-487
+skills/daytona/references/daytona-v0/ruby-sdk/warm-pools.md
+  h_01c298f83ac5bd 27,54,82-83,96
+skills/daytona/references/daytona-v0/ruby-sdk/windows-sandboxes.md
+  h_01c298f83ac5bd 28,59-61,77-79,82-84,274-275,307,316,321
+skills/daytona/references/daytona-v0/typescript-sdk/README.md
+  h_01c298f83ac5bd 91,126
+skills/daytona/references/daytona-v0/typescript-sdk/authentication.md
+  h_01c298f83ac5bd 36,38,50,52-58,85,136
+skills/daytona/references/daytona-v0/typescript-sdk/computer-use-guide.md
+  h_01c298f83ac5bd 25,243,477,495,502,526
+skills/daytona/references/daytona-v0/typescript-sdk/declarative-builder.md
+  h_01c298f83ac5bd 16
+skills/daytona/references/daytona-v0/typescript-sdk/getting-started.md
+  h_01c298f83ac5bd 2,4,6,8-11,18,20,22,24,26,28-32,34,36,38,41-43,45,51,56,66-79
+skills/daytona/references/daytona-v0/typescript-sdk/git-operations.md
+  h_01c298f83ac5bd 43
+skills/daytona/references/daytona-v0/typescript-sdk/gpu-sandboxes.md
+  h_01c298f83ac5bd 68-70,87-90,116-119,141-144,318
+skills/daytona/references/daytona-v0/typescript-sdk/isolation.md
+  h_01c298f83ac5bd 10
+skills/daytona/references/daytona-v0/typescript-sdk/linux-sandboxes.md
+  h_01c298f83ac5bd 60-61,75-78,80-82,102,117-119,133-137,139-141,163,397,412,421,468,481,486,525,530
+skills/daytona/references/daytona-v0/typescript-sdk/mount-external-storage.md
+  h_01c298f83ac5bd 29,663,777,941,1002,1074
+skills/daytona/references/daytona-v0/typescript-sdk/network-limits.md
+  h_01c298f83ac5bd 231
+skills/daytona/references/daytona-v0/typescript-sdk/preview.md
+  h_01c298f83ac5bd 22,45,84,113
+skills/daytona/references/daytona-v0/typescript-sdk/regions.md
+  h_01c298f83ac5bd 50
+skills/daytona/references/daytona-v0/typescript-sdk/sandboxes.md
+  h_01c298f83ac5bd 26-27,54-56,72-74,99-102,154-156,186-188,205,216-220,222-224,248-250,264-266,280,321-324,350-352,446-448,551-552,567,685,762,794,799,846,864,892,896,950,955,974,979,1005,1009,1031,1036,1094,1096
+skills/daytona/references/daytona-v0/typescript-sdk/snapshots.md
+  h_01c298f83ac5bd 46,48,118,122,229,259,274,349,358,366,380,398,463,470,510,538,552,570,633
+skills/daytona/references/daytona-v0/typescript-sdk/ssh-access.md
+  h_01c298f83ac5bd 22,24
+skills/daytona/references/daytona-v0/typescript-sdk/upgrade-to-v2.md
+  h_01c298f83ac5bd 33,55,65,170-171,262,271,280-283,393
+skills/daytona/references/daytona-v0/typescript-sdk/vnc-access.md
+  h_01c298f83ac5bd 14,25,29,32
+skills/daytona/references/daytona-v0/typescript-sdk/volumes.md
+  h_01c298f83ac5bd 40,42,159
+skills/daytona/references/daytona-v0/typescript-sdk/vpn-connections.md
+  h_01c298f83ac5bd 23,26,216-217,371,693,934-936
+skills/daytona/references/daytona-v0/typescript-sdk/warm-pools.md
+  h_01c298f83ac5bd 27,54,87-88,101
+skills/daytona/references/daytona-v0/typescript-sdk/windows-sandboxes.md
+  h_01c298f83ac5bd 28,59-61,75-77,80-82,272-273,305,314,319
+skills/daytona/references/daytona-v2/api/images.md
+  h_01c298f83ac5bd 134,142,155,166,436
+skills/daytona/references/daytona-v2/api/reservations.md
+  h_01c298f83ac5bd 179,213
+skills/daytona/references/daytona-v2/api/sandboxes.md
+  h_01c298f83ac5bd 142,227,270,328,359,660,702,721,1110-1115,1120-1121,1144-1149,1154-1155,1221,1230,1280-1285,1290-1291,1296
+skills/daytona/references/daytona-v2/api/schemas.md
+  h_01c298f83ac5bd 14,162-163,174,190,224,298,341,344,351,378,465-474,650,700,712,735,871,908,1063,1100,1119,1211-1213,1215,1291,1302,1306,1313,1988-2003,2041,2048,2060,2075-2076,2083,2141,2148-2162,2174,2178,2186,2201,2207,2320-2332,2342,2436,2478,2480,2611-2618,2773-2774,2778-2779,2781,3179,3264,3284,3364-3374,3456,3759-3764,3783,3789-3806,3856-3861,4039-4053
+skills/daytona/references/daytona-v2/api/secrets.md
+  h_01c298f83ac5bd 135,137,145,180-181,183,190
+skills/daytona/references/daytona-v2/cli/organization-management.md
+  h_01c298f83ac5bd 920-923
+skills/daytona/references/daytona-v2/cli/sandboxes-and-resources.md
+  h_01c298f83ac5bd 130,220,692,707,743,759,806,864,895-896,987,1016,1138,1171,1509,1527,1536,1555,1669,1869,1888,1896
+skills/daytona/references/daytona-v2/go-sdk/authentication.md
+  h_01c298f83ac5bd 158
+skills/daytona/references/daytona-v2/go-sdk/gpu-sandboxes/gpu-types.md
+  h_01c298f83ac5bd 56
+skills/daytona/references/daytona-v2/go-sdk/images.md
+  h_01c298f83ac5bd 87,148,286,314,327,330-331,342-347,821,1011-1014,1103,1106,1214
+skills/daytona/references/daytona-v2/go-sdk/lifecycle.md
+  h_01c298f83ac5bd 45,68,73,76-88,272-273,291,297-298,309,338-339,352,359,368-369,385,407-408,426,432-433,506,510-513,546-551,1050
+skills/daytona/references/daytona-v2/go-sdk/limits.md
+  h_01c298f83ac5bd 86,122-123,134
+skills/daytona/references/daytona-v2/go-sdk/linux-sandboxes.md
+  h_01c298f83ac5bd 66,87
+skills/daytona/references/daytona-v2/go-sdk/macos-sandboxes.md
+  h_01c298f83ac5bd 66,84,101
+skills/daytona/references/daytona-v2/go-sdk/macos-sandboxes/mac-models.md
+  h_01c298f83ac5bd 78,137,191,245,299,353,407,461,515
+skills/daytona/references/daytona-v2/go-sdk/macos-sandboxes/reservations.md
+  h_01c298f83ac5bd 75,133,280,334,383,436-451
+skills/daytona/references/daytona-v2/go-sdk/operations.md
+  h_01c298f83ac5bd 65,159,345
+skills/daytona/references/daytona-v2/go-sdk/quickstart.md
+  h_01c298f83ac5bd 95-96
+skills/daytona/references/daytona-v2/go-sdk/reference/daytona.md
+  h_01c298f83ac5bd 121-138,140-141,279,301-306,366-367,404-406,464-466,622-624,739-740,764-766,794,803,884-886,917-919,991-993,1149-1158,1640-1642,1644-1648,1754-1756
+skills/daytona/references/daytona-v2/go-sdk/reference/errors.md
+  h_01c298f83ac5bd 12,230-231,292-293,295-297,308-311,328-386,718
+skills/daytona/references/daytona-v2/go-sdk/reference/gpu-create.md
+  h_01c298f83ac5bd 31-33
+skills/daytona/references/daytona-v2/go-sdk/reference/image.md
+  h_01c298f83ac5bd 80-82,419-426,761-762,764-769,1277-1280
+skills/daytona/references/daytona-v2/go-sdk/reference/reservations.md
+  h_01c298f83ac5bd 12,14,368-373,422-452,472-495
+skills/daytona/references/daytona-v2/go-sdk/reference/sandbox.md
+  h_01c298f83ac5bd 23,198-201,633-634,663-670,706-711,824-835,837-845,848-850,857-858,880-886,1622-1637,1647-1667
+skills/daytona/references/daytona-v2/go-sdk/regions.md
+  h_01c298f83ac5bd 29,78,119,160,201,238,275,312,349,386,423,464,501,538,579,620-663,700
+skills/daytona/references/daytona-v2/go-sdk/scale.md
+  h_01c298f83ac5bd 299
+skills/daytona/references/daytona-v2/go-sdk/secrets.md
+  h_01c298f83ac5bd 165,737,752
+skills/daytona/references/daytona-v2/go-sdk/snapshots.md
+  h_01c298f83ac5bd 145,156,292
+skills/daytona/references/daytona-v2/go-sdk/troubleshooting.md
+  h_01c298f83ac5bd 129,198,290,295
+skills/daytona/references/daytona-v2/platform/billing.md
+  h_01c298f83ac5bd 99,101,119,121
+skills/daytona/references/daytona-v2/platform/sandboxes.md
+  h_01c298f83ac5bd 250
+skills/daytona/references/daytona-v2/platform/webhooks.md
+  h_01c298f83ac5bd 187,215,233,249
+skills/daytona/references/daytona-v2/python-sdk/authentication.md
+  h_01c298f83ac5bd 125
+skills/daytona/references/daytona-v2/python-sdk/gpu-sandboxes/gpu-types.md
+  h_01c298f83ac5bd 56
+skills/daytona/references/daytona-v2/python-sdk/images.md
+  h_01c298f83ac5bd 66,104,201,232,239-244,529,660-663,731,734,802
+skills/daytona/references/daytona-v2/python-sdk/lifecycle.md
+  h_01c298f83ac5bd 45,68,73,76-88,217,228,234-235,246,254,262,269,278-279,294,305,311-312,361,365-368,379-384,685
+skills/daytona/references/daytona-v2/python-sdk/limits.md
+  h_01c298f83ac5bd 60,96-97,108
+skills/daytona/references/daytona-v2/python-sdk/linux-sandboxes.md
+  h_01c298f83ac5bd 44,65
+skills/daytona/references/daytona-v2/python-sdk/macos-sandboxes.md
+  h_01c298f83ac5bd 46,64,80
+skills/daytona/references/daytona-v2/python-sdk/macos-sandboxes/mac-models.md
+  h_01c298f83ac5bd 50,85,115,145,175,205,235,265,295
+skills/daytona/references/daytona-v2/python-sdk/macos-sandboxes/reservations.md
+  h_01c298f83ac5bd 56,97,180,209,235,261-276
+skills/daytona/references/daytona-v2/python-sdk/operations.md
+  h_01c298f83ac5bd 43,94,183
+skills/daytona/references/daytona-v2/python-sdk/quickstart.md
+  h_01c298f83ac5bd 82-83
+skills/daytona/references/daytona-v2/python-sdk/reference/daytona.md
+  h_01c298f83ac5bd 349-359,362-367,384-390,719-723,780-781,920-924,932-936,1076-1080,1091-1092,1183-1193,1196-1201,1218-1224,1394-1398,1872-1876,1887-1888,1901-1905,1913-1917,1928-1929
+skills/daytona/references/daytona-v2/python-sdk/reference/errors.md
+  h_01c298f83ac5bd 18,366-402,491-492,1162-1165,1176
+skills/daytona/references/daytona-v2/python-sdk/reference/image.md
+  h_01c298f83ac5bd 57-58,97-104,116-117,138-139,298-299,304-305,309-311,356-357,396-403,415-416,437-438,451-452,457-458,462-464,907-908,978
+skills/daytona/references/daytona-v2/python-sdk/reference/reservations.md
+  h_01c298f83ac5bd 7,16,298-318,356,441-446
+skills/daytona/references/daytona-v2/python-sdk/reference/sandbox.md
+  h_01c298f83ac5bd 24-25,226-230,503,554-565,592,607-613,686,695-696,705-729,735-738,775-782,1162-1175,1284-1292,1396-1417,1915-1959,2267-2269,2278-2279,2288-2312,2318-2321,2358-2365,2388-2390,2405-2411,2432-2434,2485-2496,2577-2581,3015,3231-3250
+skills/daytona/references/daytona-v2/python-sdk/regions.md
+  h_01c298f83ac5bd 29,59,81,103,125,143,161,179,197,215,233,255,273,291,313,335-359,377
+skills/daytona/references/daytona-v2/python-sdk/scale.md
+  h_01c298f83ac5bd 215
+skills/daytona/references/daytona-v2/python-sdk/secrets.md
+  h_01c298f83ac5bd 148,460,475
+skills/daytona/references/daytona-v2/python-sdk/snapshots.md
+  h_01c298f83ac5bd 102,113,207
+skills/daytona/references/daytona-v2/python-sdk/troubleshooting.md
+  h_01c298f83ac5bd 129,179,271,276
+skills/daytona/references/daytona-v2/typescript-sdk/authentication.md
+  h_01c298f83ac5bd 123
+skills/daytona/references/daytona-v2/typescript-sdk/gpu-sandboxes/gpu-types.md
+  h_01c298f83ac5bd 56
+skills/daytona/references/daytona-v2/typescript-sdk/images.md
+  h_01c298f83ac5bd 66,104,201,229-230,237-242,526,656-659,728,731,799
+skills/daytona/references/daytona-v2/typescript-sdk/lifecycle.md
+  h_01c298f83ac5bd 45,68,73,76-88,217,228,234-235,246,254,262,269,278-279,294,305,311-312,362,366-369,380-385,682
+skills/daytona/references/daytona-v2/typescript-sdk/limits.md
+  h_01c298f83ac5bd 60,96-97,108
+skills/daytona/references/daytona-v2/typescript-sdk/linux-sandboxes.md
+  h_01c298f83ac5bd 44,65
+skills/daytona/references/daytona-v2/typescript-sdk/macos-sandboxes.md
+  h_01c298f83ac5bd 46,64,80
+skills/daytona/references/daytona-v2/typescript-sdk/macos-sandboxes/mac-models.md
+  h_01c298f83ac5bd 49,84,114,144,174,204,234,264,294
+skills/daytona/references/daytona-v2/typescript-sdk/macos-sandboxes/reservations.md
+  h_01c298f83ac5bd 56,96,180,209,235,261-276
+skills/daytona/references/daytona-v2/typescript-sdk/operations.md
+  h_01c298f83ac5bd 44,97,187
+skills/daytona/references/daytona-v2/typescript-sdk/quickstart.md
+  h_01c298f83ac5bd 71-72
+skills/daytona/references/daytona-v2/typescript-sdk/reference/daytona.md
+  h_01c298f83ac5bd 41,228-240,420-422,474-476,582-587,651,654-655,659,668,673-674,679,775,783-785,790,802-803,1066-1081,1130-1145,1225-1240,1450-1453,1549-1568,1584-1599,1680-1695,1771-1786
+skills/daytona/references/daytona-v2/typescript-sdk/reference/errors.md
+  h_01c298f83ac5bd 43,117,451-498,627-632,962-965,969,1174-1187
+skills/daytona/references/daytona-v2/typescript-sdk/reference/image.md
+  h_01c298f83ac5bd 63-68,622-625,669,672-676,796-799
+skills/daytona/references/daytona-v2/typescript-sdk/reference/mac-models.md
+  h_01c298f83ac5bd 17,19,210-212,236-245,256-271
+skills/daytona/references/daytona-v2/typescript-sdk/reference/sandbox.md
+  h_01c298f83ac5bd 9,259-262,672-686,862-873,997,1013-1026,1039-1043,1093,1102,1107-1116,1138,1281,1290-1311,1313-1320,1341,1362-1389,1414-1421,1713-1725
+skills/daytona/references/daytona-v2/typescript-sdk/regions.md
+  h_01c298f83ac5bd 29,59,81,103,125,143,161,179,197,215,233,255,273,291,313,335-359,377
+skills/daytona/references/daytona-v2/typescript-sdk/scale.md
+  h_01c298f83ac5bd 176
+skills/daytona/references/daytona-v2/typescript-sdk/secrets.md
+  h_01c298f83ac5bd 146,446,461
+skills/daytona/references/daytona-v2/typescript-sdk/snapshots.md
+  h_01c298f83ac5bd 102,113,209
+skills/daytona/references/daytona-v2/typescript-sdk/troubleshooting.md
+  h_01c298f83ac5bd 129,184,276,281
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e9f2a187e91a0ff1b77635ab9def11990098a05b",
+  "prompts": {},
+  "humans": {
+    "h_01c298f83ac5bd": {
+      "author": "Juraj Stefanic <jurajstefanic@outlook.com>"
+    }
+  }
+}
